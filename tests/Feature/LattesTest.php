@@ -18,7 +18,8 @@ class LattesTest extends TestCase
 
     private function aluno(): Aluno
     {
-        $aluno = Aluno::forceCreate(['codpes' => 1234567, 'nome' => 'Fulana de Tal', 'categoria' => Aluno::POS, 'nivel' => 'DO', 'programa' => 'Antropologia Social']);
+        $aluno = Aluno::forceCreate(['codpes' => 1234567, 'nome' => 'Fulana de Tal', 'categoria' => Aluno::POS, 'nivel' => 'DO', 'programa' => 'Antropologia Social',
+            'id_lattes' => '1', 'lattes_atualizado_em' => '2026-12-04']);
         $site = Site::forceCreate(['codpes' => 1234567, 'nome' => 'Fulana de Tal']);
         Endereco::forceCreate(['slug' => 'fulana', 'site_id' => $site->id, 'padrao' => true]);
 
@@ -58,7 +59,7 @@ class LattesTest extends TestCase
     {
         $this->copiaAntiga($this->aluno());
         $this->mock(ReplicadoLattes::class, function (MockInterface $m) {
-            $m->shouldReceive('datas')->andReturn([1234567 => ['id' => '1', 'data' => '2026-12-04']]);
+            $m->shouldNotReceive('datas'); // com vínculo: a data já veio do alunos:sync
             $m->shouldReceive('xml')->once()->andReturn(simplexml_load_string('<CURRICULO-VITAE><DADOS-GERAIS/></CURRICULO-VITAE>'));
         });
 
@@ -67,16 +68,24 @@ class LattesTest extends TestCase
         $this->assertSame(LattesXml::VERSAO, Lattes::first()->perfil['versao']);
     }
 
-    public function test_sync_so_busca_quem_tem_site(): void
+    public function test_sync_baixa_alunos_com_vinculo_e_quem_perdeu_o_vinculo_mas_tem_site(): void
     {
-        Aluno::forceCreate(['codpes' => 7654321, 'nome' => 'Sem Site', 'categoria' => Aluno::IC]);
-        $this->mock(ReplicadoLattes::class, fn (MockInterface $m) => $m->shouldNotReceive('datas'));
-        $this->artisan('lattes:sync')->assertSuccessful();
+        $xml = simplexml_load_string('<CURRICULO-VITAE><DADOS-GERAIS><RESUMO-CV TEXTO-RESUMO-CV-RH="Pesquisa em letras"/></DADOS-GERAIS></CURRICULO-VITAE>');
+        // com vínculo e Lattes, sem site: baixa; sem Lattes: nada
+        $ativo = Aluno::forceCreate(['codpes' => 1111111, 'nome' => 'Ativo', 'categoria' => Aluno::IC, 'id_lattes' => '11', 'lattes_atualizado_em' => '2026-10-01']);
+        Aluno::forceCreate(['codpes' => 2222222, 'nome' => 'Sem Lattes', 'categoria' => Aluno::POS]);
+        // sem vínculo: só com site, conferindo a data no replicado
+        $exComSite = Aluno::forceCreate(['codpes' => 3333333, 'nome' => 'Ex com site', 'categoria' => Aluno::POS, 'vinculo_perdido_em' => now()]);
+        Site::forceCreate(['codpes' => 3333333, 'nome' => 'Ex com site']);
+        Aluno::forceCreate(['codpes' => 4444444, 'nome' => 'Ex sem site', 'categoria' => Aluno::POS, 'vinculo_perdido_em' => now(), 'id_lattes' => '44']);
 
-        $this->aluno();
-        $this->mock(ReplicadoLattes::class, function (MockInterface $m) {
-            $m->shouldReceive('datas')->once()->with([1234567])->andReturn([]);
+        $this->mock(ReplicadoLattes::class, function (MockInterface $m) use ($xml) {
+            $m->shouldReceive('datas')->once()->with([3333333])->andReturn([3333333 => ['id' => '33', 'data' => '2026-09-01']]);
+            $m->shouldReceive('xml')->twice()->andReturn($xml);
         });
         $this->artisan('lattes:sync')->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing([$ativo->id, $exComSite->id], Lattes::pluck('aluno_id')->all());
+        $this->assertSame('Pesquisa em letras', $ativo->lattes->resumo);
     }
 }

@@ -19,13 +19,16 @@ Route::get('/arquivos/{arquivo}', [ArquivoController::class, 'show'])->name('arq
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/alunos', [AdminController::class, 'alunos'])->name('alunos');
     Route::get('/sites', [AdminController::class, 'sites'])->name('sites');
-    Route::get('/sem-vinculo', [AdminController::class, 'semVinculo'])->name('sem-vinculo');
+    Route::redirect('/sem-vinculo', '/admin/sites?vinculo=sem'); // antiga tela, hoje um filtro de "Sites criados"
     Route::get('/disco', [AdminController::class, 'disco'])->name('disco');
     // moderação: desativar sites e bloquear alunos, sempre com motivo e aviso por e-mail
     Route::get('/moderacao', [AdminController::class, 'moderacao'])->name('moderacao');
     Route::get('/sites/{site}/desativar', [AdminController::class, 'desativarForm'])->name('sites.desativar');
     Route::post('/sites/{site}/desativar', [AdminController::class, 'desativar']);
     Route::post('/sites/{site}/reativar', [AdminController::class, 'reativar'])->name('sites.reativar');
+    // apagar de vez: páginas, versões, menu, endereços, imagens e arquivos (o cadastro do aluno e o Lattes ficam)
+    Route::get('/sites/{site}/apagar', [AdminController::class, 'apagarForm'])->name('sites.apagar');
+    Route::delete('/sites/{site}', [AdminController::class, 'apagar'])->name('sites.destroy');
     Route::get('/alunos/{aluno}/bloquear', [AdminController::class, 'bloquearForm'])->name('alunos.bloquear');
     Route::post('/alunos/{aluno}/bloquear', [AdminController::class, 'bloquear']);
     Route::post('/alunos/{aluno}/desbloquear', [AdminController::class, 'desbloquear'])->name('alunos.desbloquear');

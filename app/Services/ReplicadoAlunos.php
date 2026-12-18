@@ -11,7 +11,9 @@ use Uspdev\Replicado\Replicado;
  *
  * - Pós-graduação: vínculo ALUNOPOS ativo na unidade (LOCALIZAPESSOA), com nível e área de VINCULOPESSOAUSP/NOMEAREA.
  *   Alunos especiais (ALUNOPOSESP) e pós-doutorandos (ALUNOPD) ficam de fora.
- * - Iniciação científica: projeto ativo da unidade (ICTPROJETO), não cancelado e dentro do prazo.
+ * - Iniciação científica: projeto ativo da unidade (ICTPROJETO), não cancelado e dentro do prazo, de aluno de graduação
+ *   da própria unidade (ALUNOGR ativo em LOCALIZAPESSOA). Externos e alunos de outras unidades ficam de fora.
+ *   Curso e habilitação de graduação vêm do vínculo ALUNOGR (VINCULOPESSOAUSP.codcurgrd/codhab, CURSOGR, HABILITACAOGR).
  */
 class ReplicadoAlunos
 {
@@ -40,7 +42,7 @@ class ReplicadoAlunos
             WHERE l.codundclg = {$unidade} AND l.sitatl = 'A' AND l.tipvin = 'ALUNOPOS'");
     }
 
-    /** Alunos com projeto de iniciação científica ativo na unidade: um por projeto (o mesmo aluno pode ter mais de um) */
+    /** Alunos de graduação da unidade com projeto de iniciação científica ativo nela: um por projeto (o mesmo aluno pode ter mais de um) */
     public function ic(): array
     {
         $this->conectar();
@@ -48,9 +50,14 @@ class ReplicadoAlunos
         $hoje = now()->format('Ymd');
 
         return DB::fetchAll("SELECT j.codpesalu AS codpes, p.nompesttd AS nompes, j.titprj,
-                convert(varchar(10), j.dtainiprj, 23) AS inicio
+                convert(varchar(10), j.dtainiprj, 23) AS inicio, c.nomcur, h.nomhab, h.perhab
             FROM ICTPROJETO j
             JOIN PESSOA p ON p.codpes = j.codpesalu
+            JOIN LOCALIZAPESSOA l ON l.codpes = j.codpesalu
+                AND l.codundclg = {$unidade} AND l.sitatl = 'A' AND l.tipvin = 'ALUNOGR'
+            JOIN VINCULOPESSOAUSP v ON v.codpes = l.codpes AND v.tipvin = l.tipvin AND v.numseqpes = l.numseqpes
+            LEFT JOIN CURSOGR c ON c.codcur = v.codcurgrd
+            LEFT JOIN HABILITACAOGR h ON h.codcur = v.codcurgrd AND h.codhab = v.codhab
             WHERE j.codundprj = {$unidade} AND j.staprj = 'Ativo' AND j.dtacanprj IS NULL
               AND j.dtainiprj <= '{$hoje}' AND j.dtafimprj >= '{$hoje}'");
     }

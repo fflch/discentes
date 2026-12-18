@@ -30,7 +30,7 @@ Acesse http://127.0.0.1:8000. Portas (as mesmas do sistema dos docentes, que nã
 | Comando | Horário | O que faz |
 | --- | --- | --- |
 | `alunos:sync` | 03:00 | Alunos de pós e de IC, e-mails; marca quem perdeu o vínculo |
-| `lattes:sync` | 04:00 | Lattes de quem tem site (só os que mudaram) |
+| `lattes:sync` | 04:00 | Lattes dos alunos com vínculo e de quem tem site (só os que mudaram) |
 
 O serviço `scheduler` do `docker-compose.yml` roda as duas. Sem ele, no cron do servidor:
 

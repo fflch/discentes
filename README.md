@@ -3,13 +3,13 @@
 Portal em que alunos de **pós-graduação** e de **iniciação científica** da FFLCH criam a própria página, como vitrine da pesquisa que fazem.
 Adaptado do sistema dos docentes: mesmas ferramentas de edição, com regras próprias para alunos.
 
-- Entra quem tem vínculo ativo de pós ou de IC na unidade (e os admins). Quem perde o vínculo não entra mais, mas o site continua no ar;
+- Entra quem tem vínculo ativo de pós ou de IC na unidade (e os admins). Na IC, só alunos de graduação da própria unidade. Quem perde o vínculo não entra mais, mas o site continua no ar;
   quem volta com outro vínculo recupera o mesmo site (o controle é pelo número USP).
 - A página inicial explica o portal e lista só os alunos que criaram o site.
 - Cada aluno tem 200 MB para imagens e arquivos (`DISCENTES_COTA_MB`), com tamanhos e soma na aba "Arquivos".
-- O admin vê os alunos que podem criar sites, os sites criados, os de quem perdeu o vínculo, o uso de disco, e pode desativar sites e
-  bloquear alunos (com aviso por e-mail).
-- Página automática: só o Lattes.
+- O admin vê os alunos que podem criar sites (na IC, com curso e habilitação), os sites criados (com a situação do vínculo do dono),
+  com filtro para os de quem perdeu o vínculo, o uso de disco; pode desativar sites e bloquear alunos (com aviso por e-mail) e apagar sites de vez.
+- Página automática: só o Lattes, copiado de todos os alunos com vínculo.
 
 Início rápido:
 

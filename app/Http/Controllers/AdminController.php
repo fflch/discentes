@@ -8,6 +8,9 @@ use App\Support\Cota;
 use App\Support\Moderacao;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /** Telas só do admin (gate "admin"). */
 class AdminController extends Controller
@@ -25,9 +28,9 @@ class AdminController extends Controller
             ->get();
 
         if ($request->boolean('csv')) {
-            return $this->csv('alunos-com-vinculo.csv', ['Número USP', 'Nome', 'E-mail', 'Categoria', 'Nível', 'Programa ou projeto', 'Início do vínculo', 'Tem site', 'Lattes', 'Lattes atualizado em'],
+            return $this->csv('alunos-com-vinculo.csv', ['Número USP', 'Nome', 'E-mail', 'Categoria', 'Nível', 'Programa ou projeto', 'Curso de graduação', 'Habilitação', 'Início do vínculo', 'Tem site', 'Lattes', 'Lattes atualizado em'],
                 $alunos->map(fn ($a) => [$a->codpes, $a->nome, $a->email, $a->categoriaNome(), Aluno::NIVEIS[$a->nivel] ?? '',
-                    $a->programa, $a->inicio_vinculo?->format('d/m/Y'), $a->site_exists ? 'sim' : 'não',
+                    $a->programa, $a->curso, $a->habilitacao, $a->inicio_vinculo?->format('d/m/Y'), $a->site_exists ? 'sim' : 'não',
                     $a->id_lattes ? 'http://lattes.cnpq.br/'.$a->id_lattes : '', $a->lattes_atualizado_em?->format('d/m/Y')]));
         }
 
@@ -41,18 +44,19 @@ class AdminController extends Controller
     }
 
     /** Todos os sites de alunos; quem mexeu por último vem primeiro */
-    public function sites()
+    /** Sites criados; com ?vinculo=com ou ?vinculo=sem, só os de quem tem ou perdeu o vínculo */
+    public function sites(Request $request)
     {
-        return view('admin.sites', ['sites' => $this->comDetalhes(Site::whereHas('aluno'))]);
-    }
+        $vinculo = in_array($request->query('vinculo'), ['com', 'sem'], true) ? $request->query('vinculo') : null;
+        $todos = $this->comDetalhes(Site::whereHas('aluno'));
+        $sites = match ($vinculo) {
+            'com' => $todos->filter(fn ($s) => ! $s->aluno->vinculo_perdido_em),
+            // quem perdeu o vínculo há menos tempo primeiro
+            'sem' => $todos->filter(fn ($s) => $s->aluno->vinculo_perdido_em)->sortByDesc(fn ($s) => $s->aluno->vinculo_perdido_em),
+            default => $todos,
+        };
 
-    /** Sites de quem perdeu o vínculo: continuam no ar, mas a pessoa não entra mais */
-    public function semVinculo()
-    {
-        $sites = $this->comDetalhes(Site::whereHas('aluno', fn ($q) => $q->semVinculo()))
-            ->sortByDesc(fn ($s) => $s->aluno->vinculo_perdido_em);
-
-        return view('admin.sem-vinculo', ['sites' => $sites]);
+        return view('admin.sites', ['sites' => $sites, 'todos' => $todos, 'vinculo' => $vinculo]);
     }
 
     /** Espaço em disco: o total e o de cada site, do maior para o menor */
@@ -99,6 +103,31 @@ class AdminController extends Controller
         $enviado = Moderacao::desativarSite($site, $motivo, (int) $request->user()->codpes);
 
         return redirect()->route('admin.moderacao')->with('alert-success', "Site de {$site->nome} desativado.".$this->sobreEmail($enviado));
+    }
+
+    /** Confirmação: mostra o dono, o vínculo e tudo o que será apagado */
+    public function apagarForm(Site $site)
+    {
+        $site->load(['aluno', 'paginas', 'enderecos'])->loadCount(['imagens', 'arquivos']);
+
+        return view('admin.apagar', ['site' => $site, 'usado' => Cota::usado($site)]);
+    }
+
+    public function apagar(Request $request, Site $site)
+    {
+        $request->validate(['confirmacao' => ['required', 'in:'.$site->codpes]],
+            ['confirmacao.*' => 'Digite o número USP do aluno ('.$site->codpes.') para confirmar.']);
+
+        $nome = $site->nome;
+        $caminhos = $site->imagens()->pluck('caminho')->merge($site->arquivos()->pluck('caminho'))->all();
+        DB::transaction(function () use ($site) {
+            $site->update(['foto_id' => null, 'pagina_inicial_id' => null]);
+            $site->delete(); // o resto sai em cascata: endereços, páginas, versões, menu, imagens e arquivos
+        });
+        Storage::delete($caminhos);
+        Log::info('Site apagado pelo admin', ['codpes' => $site->codpes, 'admin' => $request->user()->codpes, 'arquivos' => count($caminhos)]);
+
+        return redirect()->route('admin.sites')->with('alert-success', "Site de {$nome} apagado, com todas as páginas, imagens e arquivos.");
     }
 
     public function reativar(Site $site)

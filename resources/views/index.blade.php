@@ -85,7 +85,7 @@
       <h2 id="quem-pode">Quem pode criar uma página</h2>
       <ul>
         <li><i class="fas fa-graduation-cap" aria-hidden="true"></i> <span>Qualquer aluno de <strong>pós-graduação</strong> (mestrado ou doutorado) da {{ $unidade }}</span></li>
-        <li><i class="fas fa-flask" aria-hidden="true"></i> <span>Qualquer aluno de <strong>iniciação científica</strong> da {{ $unidade }}</span></li>
+        <li><i class="fas fa-flask" aria-hidden="true"></i> <span>Qualquer aluno de graduação da {{ $unidade }} com <strong>iniciação científica</strong> na {{ $unidade }}</span></li>
       </ul>
       @auth
         @can('configurar-site')

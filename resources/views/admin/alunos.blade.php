@@ -44,7 +44,7 @@
     </div>
     <a class="btn btn-sm {{ $soLattes ? 'btn-primary' : 'btn-outline-primary' }} filtro-lattes" href="{{ route('admin.alunos', array_filter(['categoria' => $categoria, 'lattes' => ! $soLattes])) }}">
       <i class="fas {{ $soLattes ? 'fa-check-square' : 'fa-square' }}"></i> Só com Lattes</a>
-    <input type="search" class="form-control" id="busca-admin" placeholder="Buscar por nome, número USP, e-mail ou programa" aria-label="Buscar">
+    <input type="search" class="form-control" id="busca-admin" placeholder="Buscar por nome, número USP, e-mail, programa ou curso" aria-label="Buscar">
     <span class="text-muted"><span id="contador-admin">{{ $alunos->count() }}</span> alunos</span>
     <a class="btn btn-sm btn-outline-secondary ml-auto" href="{{ route('admin.alunos', array_filter(['categoria' => $categoria, 'lattes' => $soLattes, 'csv' => 1])) }}"><i class="fas fa-file-csv"></i> Baixar planilha</a>
   </div>
@@ -54,7 +54,7 @@
   @else
     <div class="table-responsive-md">
       <table class="table table-hover admin-lista">
-        <thead><tr><th>Número USP</th><th>Nome</th><th>E-mail</th><th>Categoria</th><th>Nível / programa ou projeto</th><th>Início do vínculo</th><th>Lattes</th><th>Site</th><th></th></tr></thead>
+        <thead><tr><th>Número USP</th><th>Nome</th><th>E-mail</th><th>Categoria</th><th>Nível / programa ou curso / projeto</th><th>Início do vínculo</th><th>Lattes</th><th>Site</th><th></th></tr></thead>
         <tbody>
           @foreach ($alunos as $aluno)
             <tr>
@@ -64,7 +64,10 @@
               <td data-nome="Categoria"><span class="categoria categoria-{{ $aluno->categoria }}">{{ $aluno->categoriaNome() }}</span></td>
               <td data-nome="Nível / programa">
                 @if ($aluno->nivel) {{ App\Models\Aluno::NIVEIS[$aluno->nivel] ?? $aluno->nivel }}<br> @endif
-                <small class="text-muted">{{ $aluno->programa }}</small>
+                @if ($aluno->curso)
+                  {{ $aluno->curso }}@if ($aluno->habilitacao)<small class="d-block">{{ $aluno->habilitacao }}</small>@endif
+                @endif
+                <small class="d-block text-muted">@if ($aluno->curso)Projeto: @endif{{ $aluno->programa }}</small>
               </td>
               <td class="numero" data-nome="Início do vínculo" data-ordem="{{ $aluno->inicio_vinculo?->format('Ymd') }}">{{ $aluno->inicio_vinculo?->format('d/m/Y') }}</td>
               <td data-nome="Lattes">

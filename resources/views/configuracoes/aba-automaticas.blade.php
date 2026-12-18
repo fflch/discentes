@@ -8,7 +8,7 @@
 @include('configuracoes.ajuda', ['texto' => 'Páginas que o sistema monta sozinho, com os seus dados. Você não precisa escrever nem atualizar nada.', 'dicas' => [
     'O <strong>Lattes</strong> vem do CNPq, pelos sistemas da USP, e é atualizado todas as madrugadas: mudou o currículo, no dia seguinte a página acompanha.',
     'Achou algo errado? A correção é no seu Lattes, na plataforma do CNPq.',
-    'Acabou de criar o site? O Lattes é copiado na madrugada seguinte ao primeiro acesso.',
+    'Começou agora na pós ou na IC? O Lattes aparece um ou dois dias depois de o seu vínculo entrar nos sistemas da USP.',
     'O endereço de cada uma funciona mesmo fora do menu, e pode ser divulgado. Para pô-las no menu, num bloco ou como página inicial, use as abas "Menu", "Blocos laterais" e "Geral".',
     '"Ainda sem dados" quer dizer que os sistemas da USP ainda não têm o seu Lattes; a página aparece sozinha quando houver.',
 ]])

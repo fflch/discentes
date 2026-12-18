@@ -123,6 +123,39 @@ class ModeracaoTest extends TestCase
         $this->assertNotNull($this->aluno->fresh()->bloqueado_em);
     }
 
+    public function test_admin_apaga_o_site_com_paginas_e_arquivos_e_ve_o_vinculo_do_dono(): void
+    {
+        $this->site->update(['foto_id' => $this->site->imagens()->value('id')]);
+        $this->actingAs($this->admin);
+        $this->get('/admin/sites')->assertSee('Com vínculo: Pós-graduação')->assertSee(route('admin.sites.apagar', $this->site));
+        $this->get(route('admin.sites.apagar', $this->site))->assertOk()
+            ->assertSee('Ainda tem vínculo')->assertSee('1 página')->assertSee('Pesquisa')->assertSee('1 imagem')->assertSee('1 arquivo')->assertSee('/ana');
+
+        // sem digitar o número USP, nada acontece
+        $this->delete(route('admin.sites.destroy', $this->site), ['confirmacao' => '123'])->assertSessionHasErrors('confirmacao');
+        $this->assertModelExists($this->site);
+
+        $this->delete(route('admin.sites.destroy', $this->site), ['confirmacao' => '1111111'])->assertRedirect(route('admin.sites'));
+        $this->assertModelMissing($this->site);
+        $this->assertDatabaseCount('paginas', 0);
+        $this->assertDatabaseCount('arquivos', 0);
+        $this->assertDatabaseCount('imagens', 0);
+        $this->assertDatabaseCount('enderecos', 0);
+        Storage::assertMissing('arquivos/1/tese.pdf');
+        Storage::assertMissing('imagens/1/foto.jpg');
+        $this->assertModelExists($this->aluno); // o cadastro fica
+        $this->noAr(false);
+    }
+
+    public function test_apagar_mostra_quem_perdeu_o_vinculo(): void
+    {
+        $this->aluno->update(['vinculo_perdido_em' => '2026-06-30 03:00:00']);
+        $this->actingAs($this->admin)->get(route('admin.sites.apagar', $this->site))->assertSee('Perdeu o vínculo')->assertSee('30/06/2026');
+        $this->get('/admin/sites')->assertSee('Perdeu o vínculo em 30/06/2026');
+        $this->actingAs($this->user)->get(route('admin.sites.apagar', $this->site))->assertForbidden();
+        $this->delete(route('admin.sites.destroy', $this->site), ['confirmacao' => '1111111'])->assertForbidden();
+    }
+
     public function test_so_o_admin_modera(): void
     {
         $this->actingAs($this->user)->post('/admin/alunos/'.$this->aluno->id.'/bloquear', ['motivo' => 'Tentando me bloquear sozinha.'])->assertForbidden();

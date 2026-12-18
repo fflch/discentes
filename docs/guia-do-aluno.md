@@ -5,7 +5,7 @@
 1. Na página inicial do portal, clique em **Entrar com a senha única e criar minha página**.
 2. Entre com o número USP e a senha única.
 3. Se aparecer "Você não pode entrar neste portal", o sistema não encontrou um vínculo ativo de pós-graduação ou de iniciação científica
-   na FFLCH. Quem acabou de ingressar deve tentar no dia seguinte: o cadastro é atualizado todas as madrugadas.
+   na FFLCH (a IC vale para alunos de graduação da FFLCH com projeto na FFLCH). Quem acabou de ingressar deve tentar no dia seguinte: o cadastro é atualizado todas as madrugadas.
 
 No alto de todas as telas aparece o seu vínculo atual e os botões **Acessar minha página** e **Configurar minha página**.
 

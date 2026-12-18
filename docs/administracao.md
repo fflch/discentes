@@ -5,28 +5,40 @@ Os admins são os números USP de `SENHAUNICA_ADMINS` (ou quem for promovido na 
 
 ## Alunos que podem criar sites (`/admin/alunos`)
 
-Alunos de pós-graduação e de iniciação científica com vínculo ativo, copiados do replicado todas as madrugadas. Mostra **número USP,
-nome, e-mail, categoria (pós ou IC), nível e programa (ou título do projeto de IC), data de início do vínculo**, se o aluno tem
+Alunos de pós-graduação e de iniciação científica da FFLCH com vínculo ativo, copiados do replicado todas as madrugadas. Mostra **número USP,
+nome, e-mail, categoria (pós ou IC), nível e programa** (pós) ou **curso de graduação, habilitação e título do projeto** (IC, ex.: "Letras ·
+Bacharelado - Habilitação: Português e Grego (matutino) · Projeto: ..."), **data de início do vínculo**, se o aluno tem
 **currículo Lattes** no replicado (com link e data da última atualização) e se já tem site. Um resumo mostra quantos têm Lattes, no
 total e em cada categoria.
 
 - Filtros: todos, só pós-graduação, só iniciação científica, e **só com Lattes** (combina com os outros).
-- **Baixar planilha**: CSV (separado por ponto e vírgula, abre no Excel) com a lista filtrada.
+- **Baixar planilha**: CSV (separado por ponto e vírgula, abre no Excel) com a lista filtrada, incluindo curso e habilitação da IC.
+- A busca também procura no curso e na habilitação.
 - Botões **Logar como** (entra como o aluno, para ver e ajudar a configurar a página) e **Bloquear** em cada aluno.
 
 ## Sites criados (`/admin/sites`)
 
-Todos os sites de alunos, com ou sem vínculo, do alterado mais recentemente ao mais antigo: páginas, espaço em disco, situação do vínculo
-e da moderação. Em cada linha: **Logar como** (para ver o que o aluno vê), **Desativar site** e **Bloquear aluno**.
+Todos os sites de alunos, com ou sem vínculo, do alterado mais recentemente ao mais antigo: páginas, espaço em disco e situação da
+moderação. Em cada site aparece se o dono **ainda tem vínculo** (com o vínculo atual, ex.: "Com vínculo: Doutorado · Antropologia Social,
+desde 01/03/2025") ou **quando perdeu o vínculo**. Em cada linha: **Logar como** (para ver o que o aluno vê), **Desativar site**,
+**Bloquear aluno** e **Apagar site**.
+
+Filtros: **Todos**, **Com vínculo** e **Sem vínculo**. Em "Sem vínculo" ficam os alunos que criaram site e já perderam o vínculo, de quem
+perdeu há menos tempo para o mais antigo, com o último vínculo, a data de início e **a data em que perderam o vínculo**. Os sites
+continuam no ar; os alunos não entram mais. Se o aluno voltar com outro vínculo, ele sai desse filtro sozinho. (O endereço antigo
+`/admin/sem-vinculo` leva a esse filtro.)
+
+### Apagar site
+
+Abre uma tela de confirmação com o dono, se ele **ainda tem vínculo de pós ou IC ou quando o perdeu**, e tudo o que será apagado: páginas
+(com versões e menu), imagens, arquivos, o espaço que ocupam e o endereço. Para confirmar, digite o número USP do aluno.
+
+- É **definitivo**: apaga o site do banco e as imagens e os arquivos do disco. O endereço fica livre.
+- Ficam o cadastro do aluno e o Lattes.
+- Se o aluno ainda tem vínculo e entrar de novo, começa um site novo, vazio. Para impedir isso, bloqueie o aluno.
+- Não envia e-mail. Para só tirar o site do ar, guardando o conteúdo, use **Desativar site**.
 
 ![Sites criados](imagens/admin-sites.png)
-
-## Sites de quem perdeu o vínculo (`/admin/sem-vinculo`)
-
-Os alunos que criaram site e já perderam o vínculo, com o último vínculo, a data de início e **a data em que perderam o vínculo**. Os sites
-continuam no ar; os alunos não entram mais. Se o aluno voltar com outro vínculo, ele sai desta lista sozinho.
-
-![Sites de quem perdeu o vínculo](imagens/admin-sem-vinculo.png)
 
 ## Uso de disco (`/admin/disco`)
 

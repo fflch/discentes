@@ -44,6 +44,8 @@ class SyncAlunos extends Command
                     'categoria' => $a['categoria'],
                     'nivel' => $a['nivel'],
                     'programa' => $a['programa'],
+                    'curso' => $a['curso'],
+                    'habilitacao' => $a['habilitacao'],
                     'inicio_vinculo' => $a['inicio'],
                     'vinculo_perdido_em' => null, // quem volta com um vínculo novo recupera o acesso ao mesmo site
                 ] + ($lattes ? [ // sem nenhum Lattes na resposta, a consulta falhou: fica o que já estava gravado
@@ -76,7 +78,7 @@ class SyncAlunos extends Command
      * Uma linha por pessoa. Quem é de pós e de IC ao mesmo tempo fica como pós.
      * Na IC, com mais de um projeto ativo, vale o início do mais antigo e o título do mais recente.
      *
-     * @return array<int, array{nome: string, email: ?string, categoria: string, nivel: ?string, programa: ?string, inicio: ?string}>
+     * @return array<int, array{nome: string, email: ?string, categoria: string, nivel: ?string, programa: ?string, curso: ?string, habilitacao: ?string, inicio: ?string}>
      */
     private function juntar(array $pos, array $ic): array
     {
@@ -90,6 +92,8 @@ class SyncAlunos extends Command
                 'categoria' => Aluno::IC,
                 'nivel' => null,
                 'programa' => trim((string) $l['titprj']) ?: null,
+                'curso' => trim((string) ($l['nomcur'] ?? '')) ?: null,
+                'habilitacao' => self::habilitacao($l),
                 'inicio' => $alunos[$codpes]['inicio'] ?? $l['inicio'],
             ];
         }
@@ -101,10 +105,21 @@ class SyncAlunos extends Command
                 'categoria' => Aluno::POS,
                 'nivel' => trim((string) $l['nivpgm']) ?: null,
                 'programa' => trim((string) $l['nomare']) ?: null,
+                'curso' => null,
+                'habilitacao' => null,
                 'inicio' => $l['inicio'],
             ];
         }
 
         return $alunos;
+    }
+
+    /** Ex.: "Bacharelado em Português (noturno)" */
+    private static function habilitacao(array $l): ?string
+    {
+        $nome = trim((string) ($l['nomhab'] ?? ''));
+        $periodo = mb_strtolower(trim((string) ($l['perhab'] ?? '')));
+
+        return $nome === '' ? null : $nome.($periodo !== '' ? " ({$periodo})" : '');
     }
 }

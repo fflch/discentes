@@ -26,11 +26,22 @@ WHERE l.codundclg = :unidade AND l.sitatl = 'A' AND l.tipvin = 'ALUNOPOS'
 ### Iniciação científica
 
 ```sql
-SELECT j.codpesalu, p.nompesttd, j.titprj, j.dtainiprj
-FROM ICTPROJETO j JOIN PESSOA p ON p.codpes = j.codpesalu
+SELECT j.codpesalu, p.nompesttd, j.titprj, j.dtainiprj, c.nomcur, h.nomhab, h.perhab
+FROM ICTPROJETO j
+JOIN PESSOA p ON p.codpes = j.codpesalu
+JOIN LOCALIZAPESSOA l ON l.codpes = j.codpesalu
+    AND l.codundclg = :unidade AND l.sitatl = 'A' AND l.tipvin = 'ALUNOGR'
+JOIN VINCULOPESSOAUSP v ON v.codpes = l.codpes AND v.tipvin = l.tipvin AND v.numseqpes = l.numseqpes
+LEFT JOIN CURSOGR c ON c.codcur = v.codcurgrd
+LEFT JOIN HABILITACAOGR h ON h.codcur = v.codcurgrd AND h.codhab = v.codhab
 WHERE j.codundprj = :unidade AND j.staprj = 'Ativo' AND j.dtacanprj IS NULL
   AND j.dtainiprj <= hoje AND j.dtafimprj >= hoje
 ```
+
+- O curso e a habilitação vêm do vínculo `ALUNOGR` (`VINCULOPESSOAUSP.codcurgrd` e `codhab`, nomes em `CURSOGR.nomcur` e
+  `HABILITACAOGR.nomhab`, com o período de `HABILITACAOGR.perhab`) e aparecem na lista do admin.
+- Só alunos de graduação da própria unidade: dos 550 alunos com IC ativa na FFLCH em 12/2026, 23 não eram alunos da FFLCH
+  (externos, alunos de outras unidades, de cursos de extensão) e ficaram de fora.
 
 - Vale o nome social (`nompesttd`).
 - Com mais de um projeto ativo, fica a data de início do mais antigo e o título do mais recente.
@@ -53,14 +64,18 @@ Grava `alunos.id_lattes` e `alunos.lattes_atualizado_em`. Se a consulta não dev
 - Se a consulta de pós **ou** a de IC vier vazia, nada é alterado (o replicado pode ter falhado).
 - O bloqueio feito pelo admin não é mexido pela sincronização.
 
-Números na primeira execução (12/2026): 2.456 alunos de pós-graduação e 547 de iniciação científica (550 com IC ativa, 3 deles também na pós).
+Números em 12/2026: 2.456 alunos de pós-graduação e 524 de iniciação científica (527 alunos de graduação da FFLCH com IC ativa, 3 deles
+também na pós; outros 23 com projeto na FFLCH, mas de outras unidades ou externos, ficaram de fora).
 A sincronização levou cerca de 3 minutos.
 
 ## `lattes:sync` (04:00)
 
 Código: `App\Services\ReplicadoLattes`, `App\Console\Commands\SyncLattes` e `App\Support\Lattes*` (os mesmos do sistema dos docentes).
 
-- Lê `DIM_PESSOA_XMLUSP` (currículo compactado), só dos alunos que **já têm site**: é pouca gente perto de todos os alunos, e o Lattes só aparece no site.
+- Lê `DIM_PESSOA_XMLUSP` (currículo compactado) de **todos os alunos com vínculo** que têm Lattes (a data da última alteração já veio do
+  `alunos:sync`, sem nova consulta) e de **quem perdeu o vínculo mas tem site** (aí a data é consultada aqui). Assim, quem entra pela
+  primeira vez já encontra a página do Lattes pronta.
+- A primeira carga baixa cerca de mil currículos e leva alguns minutos; se for interrompida, a próxima execução continua de onde parou.
 - Só baixa os currículos que mudaram (`dtaultalt`). `php artisan lattes:sync --todos` baixa todos de novo.
 - Ao mudar o que é extraído, aumente `LattesXml::VERSAO`: o sync seguinte baixa todos de novo.
 

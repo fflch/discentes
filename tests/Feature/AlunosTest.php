@@ -27,7 +27,8 @@ class AlunosTest extends TestCase
 
     private function ic(int $codpes, string $nome, string $inicio = '2026-08-01', string $titulo = 'Projeto de IC'): array
     {
-        return ['codpes' => $codpes, 'nompes' => $nome, 'titprj' => $titulo, 'inicio' => $inicio];
+        return ['codpes' => $codpes, 'nompes' => $nome, 'titprj' => $titulo, 'inicio' => $inicio,
+            'nomcur' => 'Letras', 'nomhab' => 'Bacharelado - Habilitação: Português e Grego', 'perhab' => 'Matutino'];
     }
 
     /** Simula o replicado devolvendo, a cada alunos:sync, a próxima resposta da lista */
@@ -76,6 +77,8 @@ class AlunosTest extends TestCase
         // dois projetos de IC: o início do mais antigo, o título do mais recente
         $carla = Aluno::where('codpes', 3333333)->sole();
         $this->assertSame([Aluno::IC, '2025-08-01', 'Segundo'], [$carla->categoria, $carla->inicio_vinculo->toDateString(), $carla->programa]);
+        $this->assertSame(['Letras', 'Bacharelado - Habilitação: Português e Grego (matutino)'], [$carla->curso, $carla->habilitacao]);
+        $this->assertNull($ana->curso); // pós: sem curso de graduação
     }
 
     public function test_sync_nao_altera_nada_se_um_grupo_vier_vazio(): void
@@ -167,7 +170,8 @@ class AlunosTest extends TestCase
         Storage::fake();
         $ana = Aluno::create(['codpes' => 1111111, 'nome' => 'Ana Souza', 'email' => 'ana@usp.br', 'categoria' => Aluno::POS, 'nivel' => 'DO', 'inicio_vinculo' => '2024-03-01',
             'id_lattes' => '4455667788', 'lattes_atualizado_em' => '2026-11-30']);
-        Aluno::create(['codpes' => 3333333, 'nome' => 'Carla Dias', 'email' => 'carla@usp.br', 'categoria' => Aluno::IC, 'inicio_vinculo' => '2026-08-01']);
+        Aluno::create(['codpes' => 3333333, 'nome' => 'Carla Dias', 'email' => 'carla@usp.br', 'categoria' => Aluno::IC, 'inicio_vinculo' => '2026-08-01',
+            'programa' => 'Tragédia grega', 'curso' => 'Letras', 'habilitacao' => 'Bacharelado - Habilitação: Português e Grego (matutino)']);
         Aluno::create(['codpes' => 2222222, 'nome' => 'Bruno Ex', 'categoria' => Aluno::POS, 'vinculo_perdido_em' => '2026-06-30 03:00:00']);
         $site = Site::create(['codpes' => 2222222, 'nome' => 'Bruno Ex']);
         Endereco::create(['slug' => 'bruno', 'site_id' => $site->id, 'padrao' => true]);
@@ -183,16 +187,21 @@ class AlunosTest extends TestCase
             ->assertDontSee('Bruno Ex');
         $this->get('/admin/alunos')->assertSee('action="'.route('SenhaunicaLoginAs').'"', false)
             ->assertSee('name="codpes" value="1111111" aria-label="Logar como Ana Souza"', false);
-        $this->get('/admin/alunos?categoria=ic')->assertOk()->assertSee('Carla Dias')->assertDontSee('ana@usp.br');
+        $this->get('/admin/alunos?categoria=ic')->assertOk()->assertSee('Carla Dias')->assertDontSee('ana@usp.br')
+            ->assertSeeInOrder(['Letras', 'Bacharelado - Habilitação: Português e Grego (matutino)', 'Projeto: Tragédia grega']);
         $this->get('/admin/alunos')->assertSee('http://lattes.cnpq.br/4455667788')->assertSee('atualizado em 30/11/2026')
             ->assertSee('1 de 2 (50%)')->assertSee('pós-graduação 100%')->assertSee('iniciação científica 0%');
         $this->get('/admin/alunos?lattes=1')->assertOk()->assertSee('Ana Souza')->assertDontSee('Carla Dias');
         $csv = $this->get('/admin/alunos?csv=1')->assertOk()->streamedContent();
         $this->assertStringContainsString('1111111;"Ana Souza";ana@usp.br;Pós-graduação;Doutorado', $csv);
         $this->assertStringContainsString('http://lattes.cnpq.br/4455667788;30/11/2026', $csv);
+        $this->assertStringContainsString('"Tragédia grega";Letras;"Bacharelado - Habilitação: Português e Grego (matutino)";01/08/2026', $csv);
 
-        $this->get('/admin/sem-vinculo')->assertOk()->assertSeeInOrder(['Bruno Ex', '2222222', '30/06/2026'])->assertDontSee('Ana Souza');
-        $this->get('/admin/sites')->assertOk()->assertSee('Bruno Ex')->assertSee('Ana Souza')->assertSee('Sem vínculo desde 30/06/2026');
+        $this->get('/admin/sem-vinculo')->assertRedirect('/admin/sites?vinculo=sem');
+        $this->get('/admin/sites?vinculo=sem')->assertOk()->assertSeeInOrder(['Bruno Ex', '2222222', 'Perdeu o vínculo em 30/06/2026'])->assertDontSee('ana@usp.br')
+            ->assertDontSee('<strong>Ana Souza</strong>', false);
+        $this->get('/admin/sites?vinculo=com')->assertOk()->assertSee('Ana Souza')->assertDontSee('<strong>Bruno Ex</strong>', false);
+        $this->get('/admin/sites')->assertOk()->assertSee('Bruno Ex')->assertSee('Ana Souza')->assertSee('Perdeu o vínculo em 30/06/2026');
         $this->get('/admin/disco')->assertOk()->assertSee('4,0 MB')->assertSeeInOrder(['Bruno Ex', '3,0 MB', 'Ana Souza', '1,0 MB']);
         $this->assertSame(4 * 1024 * 1024, Cota::total());
         $this->assertNotNull($ana);

@@ -11,7 +11,10 @@ automaticamente. A página inicial do portal explica isso e diz quem pode criar 
 Qualquer aluno da FFLCH com vínculo ativo de:
 
 - **pós-graduação** (mestrado, doutorado ou doutorado direto); ou
-- **iniciação científica** (projeto ativo, dentro do prazo).
+- **iniciação científica**: aluno de graduação da FFLCH com projeto de IC ativo na FFLCH, dentro do prazo.
+
+Só entram alunos da própria FFLCH (unidade 8): IC de alunos de outras unidades, externos ou de cursos de extensão
+ficam de fora, mesmo com o projeto registrado na FFLCH.
 
 Alunos especiais de pós, pós-doutorandos, alunos de graduação sem IC e demais pessoas não entram. Quem tenta recebe a mensagem
 "Você não pode entrar neste portal", explicando que o portal é só para alunos de pós-graduação e de iniciação científica da FFLCH.
@@ -35,7 +38,7 @@ Todo o controle é pelo número USP (`codpes`), e não pelo vínculo. Por isso:
 
 - O aluno **não entra mais** no portal.
 - O site **continua no ar** e na lista da página inicial. Na página do aluno aparece "Vínculo encerrado em mm/aaaa".
-- O admin vê o site na lista "Sites de quem perdeu o vínculo", com a data em que o vínculo terminou.
+- O admin vê o site em "Sites criados", no filtro **Sem vínculo**, com a data em que o vínculo terminou.
 
 ## Lista da página inicial
 
@@ -51,7 +54,12 @@ O sistema dos docentes tinha páginas automáticas de orientações, disciplinas
 sentido. Conferimos que o replicado tem o currículo de alunos: em 12/2026, 1.039 dos 2.456 alunos de pós-graduação da FFLCH (42%) tinham
 Lattes na `DIM_PESSOA_XMLUSP`. Quem tem Lattes ganha a página automaticamente; quem não tem, não vê a opção.
 
-O Lattes é copiado só de quem já tem site, na madrugada seguinte ao primeiro acesso.
+O Lattes é copiado de todos os alunos com vínculo (e de quem perdeu o vínculo, mas tem site), todas as madrugadas: quem entra pela
+primeira vez já encontra a página pronta.
+
+Uma amostra de 12/2026 mostrou que os currículos têm conteúdo: de 60 alunos de pós sorteados, só 1 estava praticamente vazio e 40 tinham
+mais de 20 itens de produção (mediana de 44 itens no doutorado e de 10 no mestrado). Na IC, além de só 2,6% terem Lattes no replicado,
+os currículos trazem pouco (mediana de 8 itens).
 
 ## Cota de disco
 
