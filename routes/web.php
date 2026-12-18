@@ -13,6 +13,7 @@ use App\Http\Controllers\VersaoController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [IndexController::class, 'index'])->name('home');
+Route::get('/ex-discentes', [IndexController::class, 'exDiscentes'])->name('ex-discentes');
 Route::get('/imagens/{imagem}', [ImagemController::class, 'show'])->name('imagens.show');
 Route::get('/arquivos/{arquivo}', [ArquivoController::class, 'show'])->name('arquivos.show');
 

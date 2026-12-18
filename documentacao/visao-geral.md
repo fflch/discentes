@@ -37,16 +37,21 @@ Todo o controle é pelo número USP (`codpes`), e não pelo vínculo. Por isso:
 ## Quando o vínculo termina
 
 - O aluno **não entra mais** no portal.
-- O site **continua no ar** e na lista da página inicial. Na página do aluno aparece "Vínculo encerrado em mm/aaaa".
+- O site **continua no ar**, mas sai da lista da página inicial e passa para a de **ex-discentes** (`/ex-discentes`). O botão "Páginas de ex-discentes" só aparece na página inicial quando há pelo menos um site nessa lista; sem nenhum, `/ex-discentes` responde 404. Se a pessoa volta com vínculo novo, o site volta para a página inicial. Na página do aluno aparece "Vínculo encerrado em mm/aaaa".
 - O admin vê o site em "Sites criados", no filtro **Sem vínculo**, com a data em que o vínculo terminou.
 
 ## Lista da página inicial
 
-Aparecem só os alunos que **entraram e criaram o site**, por ordem alfabética, com busca por nome e índice por inicial. A lista não diz se
+Aparecem só os discentes **com vínculo ativo** que **entraram e criaram o site**, por ordem alfabética, com busca por nome e índice por inicial. A lista não diz se
 o aluno é de pós ou de IC. Para entrar na lista, o site precisa:
 
 - ter endereço e estar no ar (o aluno não o desativou, e o admin também não);
 - ter algo para mostrar: ao menos uma página criada ou o Lattes.
+
+Quem perdeu o vínculo (concluiu o curso ou a IC) aparece, pelas mesmas regras, na lista **Páginas de ex-discentes** (`/ex-discentes`),
+com o mesmo layout. A página inicial só mostra o botão para essa lista quando ela tem alguém.
+
+Os textos da página inicial usam "discentes" em vez de "alunos", para não marcar gênero.
 
 ## Páginas automáticas: só o Lattes
 

@@ -113,9 +113,11 @@ class AlunosTest extends TestCase
         $this->assertFalse(User::autorizado(1111111));
         $this->assertFalse(User::verificaUsuarioLocal(1111111)); // o login da senha única recusa
 
-        // com a sessão aberta: não configura mais nada, mas o site continua no ar e na home
+        // com a sessão aberta: não configura mais nada; o site continua no ar, mas sai da home e vai para a lista de ex-discentes
         $this->get('/configuracoes')->assertForbidden();
-        $this->get('/')->assertOk()->assertSee('Seu vínculo de pós-graduação ou de iniciação científica')->assertSee('Ana Souza');
+        $this->get('/')->assertOk()->assertSee('Seu vínculo de pós-graduação ou de iniciação científica')
+            ->assertDontSee('<span class="nome">Ana Souza', false)->assertSee('Páginas de ex-discentes');
+        $this->get('/ex-discentes')->assertOk()->assertSee('Ana Souza');
         $this->get('/ana/pesquisa')->assertOk()->assertSee('Tese')->assertDontSee('Editar esta página');
         $this->get('/ana')->assertOk()->assertSee('Vínculo encerrado em');
 
@@ -123,6 +125,8 @@ class AlunosTest extends TestCase
         $this->artisan('alunos:sync')->assertSuccessful();
         $this->assertTrue(User::autorizado(1111111));
         $this->get('/configuracoes')->assertOk()->assertSee('Doutorado · Letras Clássicas')->assertSee('desde 01/03/2026');
+        $this->get('/')->assertSee('Ana Souza')->assertDontSee('Páginas de ex-discentes');
+        $this->get('/ex-discentes')->assertNotFound();
         $this->assertSame(1, Site::count());
         $this->assertSame(1, Aluno::where('codpes', 1111111)->count());
     }
@@ -160,7 +164,9 @@ class AlunosTest extends TestCase
             ->assertSee('Quem pode criar uma página')->assertSee('pós-graduação')->assertSee('iniciação científica')->assertSee('vitrine')
             ->assertSeeInOrder(['Ana Souza', 'Carla Dias'])
             ->assertDontSee('Bruno Lima')->assertDontSee('Davi Reis')
-            ->assertDontSee('Iniciação científica</span>', false); // a lista não diz a categoria
+            ->assertDontSee('Iniciação científica</span>', false) // a lista não diz a categoria
+            ->assertDontSee('Páginas de ex-discentes'); // ninguém perdeu o vínculo: sem o link
+        $this->get('/ex-discentes')->assertNotFound();
         $this->assertNotNull($ana);
         $this->assertNotNull($davi);
     }

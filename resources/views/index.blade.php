@@ -50,6 +50,7 @@
   .discentes .logar-como { position: absolute; right: .7rem; bottom: .55rem; padding: .15rem .6rem; font-size: .8rem; border: 1px solid var(--linha); border-radius: 1rem; background: #fff; color: var(--cor); }
   .discentes .logar-como:hover, .discentes .logar-como:focus { background: var(--destaque); border-color: var(--destaque); }
   .com-logar .pessoa { padding-bottom: 2.9rem; } /* espaço do botão, para não cobrir nomes longos */
+  .discentes .ex { display: inline-flex; align-items: center; gap: .5rem; border-radius: 2rem; padding: .55rem 1.2rem; font-weight: 600; }
   .discentes .vazio { padding: 2.5rem; text-align: center; border: 2px dashed var(--linha); border-radius: 1rem; color: var(--suave); }
   .discentes [hidden] { display: none !important; }
 
@@ -68,24 +69,39 @@
   $logarComo = Route::has('SenhaunicaLoginAs') && Gate::allows('admin');
   $unidade = config('discentes.unidade');
   $pagina = ltrim(request()->getPathInfo(), '/'); // o tema usa <base>, que mudaria o destino de "#..."
+  $ex = $ex ?? false; // true na lista de ex-discentes (quem já perdeu o vínculo)
+  $exDiscentes = $exDiscentes ?? 0;
 @endphp
 @if ($logarComo)
-  {{-- mesma rota do loginas da senhaunica-socialite; cada botão envia o codpes do aluno --}}
+  {{-- mesma rota do loginas da senhaunica-socialite; cada botão envia o codpes do dono do site --}}
   <form id="logar-como" method="post" action="{{ route('SenhaunicaLoginAs') }}">@csrf</form>
 @endif
 <div class="discentes{{ $logarComo ? ' com-logar' : '' }}">
+  @if ($ex)
   <div class="abertura">
     <div>
       <span class="sobretitulo">Pesquisa discente · {{ $unidade }}</span>
-      <h1>Páginas dos alunos de pós-graduação e de iniciação científica</h1>
-      <p class="proposta">Este portal é uma <strong>vitrine</strong>: cada aluno pode ter a sua página para divulgar a pesquisa que desenvolve
+      <h1>Páginas de ex-discentes</h1>
+      <p class="proposta">Páginas de quem já concluiu a pós-graduação ou a iniciação científica na {{ $unidade }}.
+        Elas continuam no ar com a pesquisa desenvolvida, mas não são mais alteradas.</p>
+    </div>
+    <aside class="quem">
+      <a class="btn btn-outline-primary ex" href="{{ route('home') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Páginas de discentes</a>
+    </aside>
+  </div>
+  @else
+  <div class="abertura">
+    <div>
+      <span class="sobretitulo">Pesquisa discente · {{ $unidade }}</span>
+      <h1>Páginas de discentes de pós-graduação e de iniciação científica</h1>
+      <p class="proposta">Este portal é uma <strong>vitrine</strong>: cada discente pode ter a sua página para divulgar a pesquisa que desenvolve
         na pós-graduação ou na iniciação científica, com publicações, trabalhos, apresentações e o currículo Lattes.</p>
     </div>
     <aside class="quem" aria-labelledby="quem-pode">
       <h2 id="quem-pode">Quem pode criar uma página</h2>
       <ul>
-        <li><i class="fas fa-graduation-cap" aria-hidden="true"></i> <span>Qualquer aluno de <strong>pós-graduação</strong> (mestrado ou doutorado) da {{ $unidade }}</span></li>
-        <li><i class="fas fa-flask" aria-hidden="true"></i> <span>Qualquer aluno de graduação da {{ $unidade }} com <strong>iniciação científica</strong> na {{ $unidade }}</span></li>
+        <li><i class="fas fa-graduation-cap" aria-hidden="true"></i> <span>Discentes de <strong>pós-graduação</strong> (mestrado ou doutorado) da {{ $unidade }}</span></li>
+        <li><i class="fas fa-flask" aria-hidden="true"></i> <span>Discentes de graduação da {{ $unidade }} com <strong>iniciação científica</strong> na {{ $unidade }}</span></li>
       </ul>
       @auth
         @can('configurar-site')
@@ -94,12 +110,16 @@
       @else
         <a class="btn btn-success" href="{{ route('login') }}"><i class="fas fa-sign-in-alt"></i> Entrar com a senha única e criar minha página</a>
       @endauth
-      <small>É preciso ter o vínculo ativo. Ao terminar o curso ou a IC, a página continua no ar, mas não pode mais ser alterada.</small>
+      <small>É preciso ter o vínculo ativo. Ao terminar o curso ou a IC, a página continua no ar, na lista de ex-discentes, mas não pode mais ser alterada.</small>
     </aside>
   </div>
+  @endif
 
   <div class="topo-lista">
-    <h2>Páginas dos alunos <span>{{ $total }}</span></h2>
+    <h2>{{ $ex ? 'Ex-discentes' : 'Páginas de discentes' }} <span>{{ $total }}</span></h2>
+    @if (! $ex && $exDiscentes)
+      <a class="btn btn-outline-primary ex" href="{{ route('ex-discentes') }}"><i class="fas fa-user-graduate" aria-hidden="true"></i> Páginas de ex-discentes</a>
+    @endif
     @if ($total)
       <div class="busca">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5"/><path d="M12 12l4.5 4.5"/></svg>
@@ -109,7 +129,7 @@
   </div>
 
   @if (! $total)
-    <p class="vazio">Ainda nenhum aluno criou a sua página. Que tal ser o primeiro?</p>
+    <p class="vazio">Ainda não há páginas de discentes. Crie a primeira!</p>
   @else
     <nav aria-label="Iniciais dos nomes">
       <ul class="alfabeto">
@@ -125,7 +145,7 @@
       </ul>
     </nav>
 
-    <p id="nada" class="suave" role="status" hidden>Nenhum aluno encontrado com esse nome.</p>
+    <p id="nada" class="suave" role="status" hidden>Nenhuma página encontrada com esse nome.</p>
     @foreach ($letras as $letra => $sites)
       <section id="letra-{{ $letra }}">
         <h3>{{ $letra }}</h3>

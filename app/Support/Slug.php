@@ -12,7 +12,7 @@ class Slug
 
     /** Nomes guardados para uso futuro do sistema, além das rotas que já existem */
     const RESERVADOS = [
-        'admin', 'api', 'app', 'assets', 'build', 'css', 'alunos', 'discentes', 'docentes', 'fonts', 'home',
+        'admin', 'api', 'app', 'assets', 'build', 'css', 'alunos', 'discentes', 'docentes', 'egressos', 'ex-alunos', 'ex-discentes', 'fonts', 'home',
         'images', 'img', 'index', 'js', 'logs', 'sites', 'static', 'storage', 'sitemap.xml', 'vendor',
     ];
 
