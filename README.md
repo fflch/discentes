@@ -21,4 +21,4 @@ Início rápido:
     docker exec -it discentes php artisan alunos:sync
     docker exec -it discentes php artisan lattes:sync
 
-Acesse http://127.0.0.1:8000. A documentação técnica está em [documentacao/](documentacao/README.md). O tutorial para os alunos fica em `docs/` e é publicado pelo GitHub Pages em https://fflch.github.io/discentes/guia-do-aluno.html.
+Acesse http://127.0.0.1:8000. A documentação técnica está em [documentacao/](documentacao/README.md). O tutorial para os alunos fica em `docs/` e é publicado pelo GitHub Pages em https://fflch.github.io/discentes/.

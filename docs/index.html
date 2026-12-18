@@ -2,11 +2,627 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Guia do aluno – portal Discentes da FFLCH</title>
-<meta http-equiv="refresh" content="0; url=guia-do-aluno.html">
-<link rel="canonical" href="guia-do-aluno.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como criar a sua página – Guia do aluno do portal Discentes</title>
+<meta name="description" content="Mostra, passo a passo, como alunos de pós-graduação e de iniciação científica da FFLCH criam a sua página no portal Discentes: foto, cores, endereço, uma página sobre a pesquisa, o Lattes, o menu e os arquivos. Leva uns cinco minutos.">
+<style>
+/* Mesmas cores e acabamento do portal Discentes (skin fflch + partials/paleta.blade.php, paleta "Azul FFLCH") */
+:root {
+  --fflch-blue: #062b6f; --fflch-blue-800: #041f52; --fflch-blue-50: #f6f4ef; --fflch-accent: #fcb421;
+  --fflch-ink: #24272b; --fflch-muted: #5f6368; --fflch-line: #e4e2dd; --fflch-menu: #062b6f12;
+  --fflch-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #fff; color: var(--fflch-ink); font: 1rem/1.5 var(--fflch-font); }
+a { color: var(--fflch-blue); }
+a:hover { color: var(--fflch-blue-800); }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--fflch-accent); outline-offset: 2px; border-radius: 4px; }
+.pular { position: absolute; left: -999px; top: 0; background: var(--fflch-blue); color: #fff; padding: .6rem 1rem; z-index: 10; }
+.pular:focus { left: 1rem; top: 1rem; color: #fff; }
+.largura { width: min(1140px, 100% - 30px); margin-inline: auto; }
+
+/* Cabeçalho, igual ao do sistema */
+.cabecalho { display: flex; align-items: center; padding: 1.25rem 0 1rem; }
+.cabecalho .logo-fflch img { display: block; height: 52px; width: auto; }
+.cabecalho .nome { flex: 1 1 auto; min-width: 0; margin-left: 1.25rem; padding: .15rem 0 .15rem 1.25rem; border-left: 1px solid var(--fflch-line); }
+.cabecalho .nome a { color: inherit; text-decoration: none; }
+.slogan { margin: 0 0 .2rem; font-size: .72rem; line-height: 1.3; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fflch-muted); }
+.sistema { margin: 0; font-size: clamp(1.3rem, .95rem + 1.2vw, 1.9rem); line-height: 1.15; font-weight: 700; letter-spacing: -.015em; color: var(--fflch-blue); }
+.cabecalho .logo-usp { flex: none; margin-left: 1.5rem; opacity: .9; }
+.cabecalho .logo-usp img { display: block; height: 34px; width: auto; }
+
+/* Menu claro, com um véu da cor da paleta */
+.menu { background: var(--fflch-menu); border-top: 1px solid var(--fflch-line); border-bottom: 1px solid var(--fflch-line); margin-bottom: 1.5rem; }
+.menu ul { display: flex; flex-wrap: wrap; margin: 0 auto; padding: 0; list-style: none; }
+.menu li.direita { margin-left: auto; }
+.menu a { display: block; padding: .85rem 1rem; color: var(--fflch-ink); font-size: .95rem; font-weight: 500; text-decoration: none; }
+.menu a:hover, .menu a:focus { color: var(--fflch-blue); background: #fff; }
+.menu a[aria-current] { color: var(--fflch-blue); font-weight: 700; }
+
+/* Título da página */
+.topo { padding: .5rem 0 1.5rem; border-bottom: 1px solid var(--fflch-line); margin-bottom: 2rem; }
+.rotulo { display: inline-block; margin: 0 0 .6rem; padding: .25em .6em; border-radius: .25rem; border: 1px solid var(--fflch-line);
+  background: var(--fflch-blue-50); color: var(--fflch-blue); font-size: .8rem; font-weight: 500; }
+h1 { margin: 0 0 .5rem; font-size: 1.75rem; font-weight: 500; line-height: 1.2; }
+.resumo { margin: 0; max-width: 70ch; font-size: 1.05rem; color: var(--fflch-muted); }
+.dados { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; color: var(--fflch-muted); font-size: .92rem; }
+.dados strong { color: var(--fflch-ink); }
+
+main { padding-bottom: 1rem; }
+section { margin-bottom: 2.5rem; }
+h2 { margin: 0 0 .85rem; font-size: 1.35rem; font-weight: 500; line-height: 1.2; }
+
+/* Cartões no estilo do Bootstrap do sistema */
+.cartao { background: #fff; border: 1px solid var(--fflch-line); border-radius: .25rem; padding: 1.25rem; }
+.ajuda { display: flex; gap: .75rem; padding: .85rem 1rem; border-radius: .6rem; background: var(--fflch-blue-50); border-left: 4px solid var(--fflch-blue); }
+.ajuda ul { margin: 0; padding-left: 1.1rem; }
+.ajuda li + li { margin-top: .2rem; }
+
+.indice ol { columns: 2 16rem; column-gap: 2rem; margin: 0; padding-left: 1.4rem; }
+.indice li { break-inside: avoid; padding: .1rem 0; }
+
+.passos { list-style: none; margin: 0; padding: 0; }
+.passo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem 2rem; align-items: start;
+  padding: 2rem 0; border-top: 1px solid var(--fflch-line); scroll-margin-top: 1rem; }
+.passo:first-child { border-top: 0; padding-top: .5rem; }
+.passo .texto { position: sticky; top: 1.25rem; }
+.numero { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-bottom: .65rem; border-radius: 50%;
+  background: var(--fflch-blue); color: #fff; font-weight: 700; }
+.passo h3 { margin: 0 0 .5rem; font-size: 1.2rem; font-weight: 600; line-height: 1.3; }
+.passo p { margin: 0; }
+.passo b { font-weight: 600; }
+
+figure { margin: 0; }
+.janela { border-radius: .5rem; overflow: hidden; background: #fff; border: 1px solid var(--fflch-line);
+  box-shadow: 0 1px 2px rgba(4, 31, 82, .06), 0 10px 28px -14px rgba(4, 31, 82, .25); }
+.barra { display: flex; align-items: center; gap: .75rem; padding: .5rem .8rem; background: var(--fflch-blue-50); border-bottom: 1px solid var(--fflch-line); }
+.bolinhas { display: flex; gap: .35rem; flex: none; }
+.bolinhas i { width: .65rem; height: .65rem; border-radius: 50%; background: #d3d0c8; }
+.endereco { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .15rem .75rem; border-radius: 999px;
+  background: #fff; border: 1px solid var(--fflch-line); color: var(--fflch-muted); font-size: .78rem; }
+.endereco svg { width: .7rem; height: .7rem; margin-right: .35rem; vertical-align: -.05rem; fill: var(--fflch-muted); }
+.janela a { display: block; }
+.janela img { display: block; width: 100%; height: auto; }
+figcaption { margin-top: .5rem; font-size: .85rem; color: var(--fflch-muted); }
+
+.regras { margin-bottom: 2.5rem; }
+.duvidas .cartao { padding: 0 1.25rem; }
+.duvidas details + details { border-top: 1px solid var(--fflch-line); }
+.duvidas summary { cursor: pointer; padding: .9rem 2rem .9rem 0; font-weight: 500; list-style: none; position: relative; }
+.duvidas summary::-webkit-details-marker { display: none; }
+.duvidas summary::after { content: "+"; position: absolute; right: .25rem; top: .65rem; font-size: 1.35rem; color: var(--fflch-muted); }
+.duvidas details[open] summary::after { content: "–"; }
+.duvidas details p { margin: 0 0 1rem; color: var(--fflch-muted); max-width: 70ch; }
+
+/* Rodapé claro, igual ao do sistema */
+footer { margin-top: 3rem; padding: 1.75rem 0; background: var(--fflch-blue-50); color: var(--fflch-muted); border-top: 1px solid var(--fflch-line); font-size: .8125rem; }
+footer .largura { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+footer .titulo { color: var(--fflch-ink); font-size: .9375rem; font-weight: 600; margin-bottom: .15rem; }
+footer a { color: var(--fflch-ink); text-decoration: none; border-bottom: 1px solid var(--fflch-muted); }
+footer .meta { text-align: right; }
+
+@media (max-width: 800px) {
+  .passo { grid-template-columns: 1fr; gap: 1rem; padding: 1.75rem 0; }
+  .passo .texto { position: static; }
+}
+@media (max-width: 767.98px) {
+  .cabecalho { padding: .85rem 0 .75rem; }
+  .cabecalho .logo-fflch img { height: 38px; }
+  .cabecalho .nome { margin-left: .85rem; padding-left: .85rem; }
+  .slogan { font-size: .62rem; letter-spacing: .05em; }
+  .sistema { font-size: 1.15rem; }
+  .cabecalho .logo-usp { display: none; }
+  .menu li.direita { margin-left: 0; }
+  footer .meta { text-align: left; }
+}
+@media print {
+  .menu, .pular, .indice { display: none; }
+  .passo { break-inside: avoid; grid-template-columns: 1fr 1.4fr; }
+  .passo .texto { position: static; }
+  .janela { box-shadow: none; }
+  footer { background: none; color: #000; border-top: 1px solid #000; }
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
 </head>
 <body>
-<p><a href="guia-do-aluno.html">Abrir o guia do aluno do portal Discentes</a></p>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="largura cabecalho">
+  <a class="logo-fflch" href="https://www.fflch.usp.br" title="FFLCH"><img src="imagens/logo_fflch.png" alt="FFLCH - Faculdade de Filosofia, Letras e Ciências Humanas" width="163" height="52"></a>
+  <div class="nome">
+    <p class="slogan">Faculdade de Filosofia, Letras e Ciências Humanas</p>
+    <p class="sistema"><a href="https://discentes.fflch.usp.br">Discentes</a></p>
+  </div>
+  <a class="logo-usp" href="https://www.usp.br" title="Universidade de São Paulo"><img src="imagens/usp.png" alt="Logo da Universidade de São Paulo" width="84" height="34"></a>
+</header>
+
+<nav class="menu" aria-label="Guia do aluno">
+  <ul class="largura">
+    <li><a href="./" aria-current="page">Como criar a sua página</a></li>
+    <li class="direita"><a href="https://discentes.fflch.usp.br">Abrir o portal</a></li>
+  </ul>
+</nav>
+
+<main id="conteudo" class="largura">
+  <div class="topo">
+    <span class="rotulo">Guia do aluno</span>
+    <h1>Como criar a sua página</h1>
+    <p class="resumo">O portal Discentes é uma vitrine da pesquisa feita pelos alunos da FFLCH. Este guia mostra, passo a passo, como criar a sua página: foto, cores, endereço, uma página sobre a sua pesquisa, o seu Lattes, o menu e os arquivos. Leva uns cinco minutos e pode ser refeito quando quiser.</p>
+    <ul class="dados">
+      <li><strong>26</strong> passos com imagens</li>
+      <li>Atualizado em <strong>18 de dezembro de 2026</strong></li>
+    </ul>
+  </div>
+
+  <section class="requisitos" aria-labelledby="t-requisitos">
+    <h2 id="t-requisitos">Antes de começar</h2>
+    <div class="ajuda"><ul>
+      <li>Ser aluno de <b>pós-graduação da FFLCH</b> (mestrado ou doutorado) ou aluno de <b>graduação da FFLCH com iniciação científica</b> na FFLCH.</li>
+      <li>Ter a sua senha única USP.</li>
+      <li>As imagens deste guia usam uma aluna fictícia, Júlia Exemplo Ramos, com dados inventados.</li>
+    </ul></div>
+  </section>
+
+  <section class="regras" aria-labelledby="t-regras">
+    <h2 id="t-regras">O que publicar</h2>
+    <div class="ajuda"><ul>
+      <li>O portal é institucional e serve para divulgar a sua <b>atividade acadêmica</b>: o projeto de pesquisa, publicações, apresentações em eventos, trabalhos, grupos de estudo e materiais ligados à sua formação na USP.</li>
+      <li>Não publique conteúdo pessoal, comercial, político-partidário ou sem relação com a universidade e com a pesquisa.</li>
+      <li>Páginas fora dessas regras podem ser desativadas, e o acesso ao portal pode ser bloqueado. Nesses casos você recebe um e-mail com o motivo.</li>
+    </ul></div>
+  </section>
+
+  <section class="indice" aria-labelledby="t-indice">
+    <h2 id="t-indice">Neste guia</h2>
+    <div class="cartao"><ol><li><a href="#passo-1">Entre no portal</a></li><li><a href="#passo-2">Confira o seu vínculo</a></li><li><a href="#passo-3">Abra o passo a passo</a></li><li><a href="#passo-4">Diga se quer ter uma página</a></li><li><a href="#passo-5">Salve e continue</a></li><li><a href="#passo-6">Escolha se quer uma foto</a></li><li><a href="#passo-7">Pule um passo, se quiser</a></li><li><a href="#passo-8">Escolha as cores</a></li><li><a href="#passo-9">Salve as cores</a></li><li><a href="#passo-10">Confira o endereço do seu site</a></li><li><a href="#passo-11">Continue</a></li><li><a href="#passo-12">Crie uma página sua</a></li><li><a href="#passo-13">Veja o título e o endereço</a></li><li><a href="#passo-14">Escreva o texto</a></li><li><a href="#passo-15">Salve a página</a></li><li><a href="#passo-16">Sua página aparece na lista</a></li><li><a href="#passo-17">O seu Lattes</a></li><li><a href="#passo-18">Arrume o menu</a></li><li><a href="#passo-19">Salve o menu</a></li><li><a href="#passo-20">Blocos laterais, se quiser</a></li><li><a href="#passo-21">Escolha a página inicial</a></li><li><a href="#passo-22">Veja a sua página</a></li><li><a href="#passo-23">Seu site no ar</a></li><li><a href="#passo-24">A página do Lattes</a></li><li><a href="#passo-25">Arquivos e espaço em disco</a></li><li><a href="#passo-26">Seu nome na página inicial</a></li></ol></div>
+  </section>
+
+  <section aria-labelledby="t-passos">
+    <h2 id="t-passos">Passo a passo</h2>
+    <ol class="passos">
+      <li class="passo" id="passo-1">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">1</span>
+          <h3><span class="sr">Passo 1: </span>Entre no portal</h3>
+          <p>Abra <b>discentes.fflch.usp.br</b> e clique no botão verde <b>Entrar com a senha única e criar minha página</b>. Entre com o seu número USP e a sua senha única, como nos outros sistemas da USP.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br</span></div>
+            <a href="imagens/01-inicio.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/01-inicio.jpg" width="1280" height="720" alt="A página inicial do portal, com o quadro Quem pode criar uma página e o botão verde Entrar com a senha única e criar minha página destacado." loading="eager" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 1 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-2">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">2</span>
+          <h3><span class="sr">Passo 2: </span>Confira o seu vínculo</h3>
+          <p>Já conectado, você vê no alto da tela o seu vínculo atual com a FFLCH: o nível e o programa da pós-graduação, ou a iniciação científica, e desde quando.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br</span></div>
+            <a href="imagens/02-vinculo.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/02-vinculo.jpg" width="1280" height="720" alt="No alto da tela, o vínculo Doutorado · Antropologia Social, desde 01/03/2024, destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 2 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-3">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">3</span>
+          <h3><span class="sr">Passo 3: </span>Abra o passo a passo</h3>
+          <p>Clique no botão verde <b>Configurar minha página</b>. Ele abre o passo a passo, que faz uma pergunta por tela.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br</span></div>
+            <a href="imagens/03-abrir.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/03-abrir.jpg" width="1280" height="720" alt="O botão verde Configurar minha página, no alto à direita, destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 3 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-4">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">4</span>
+          <h3><span class="sr">Passo 4: </span>Diga se quer ter uma página</h3>
+          <p>Na barra do alto você vê em que passo está. Primeiro: você quer ter uma página? Marque <b>Sim, quero ter uma página</b>. Se você tiver currículo Lattes, ela já vem com ele.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo</span></div>
+            <a href="imagens/04-ter-pagina.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/04-ter-pagina.jpg" width="1280" height="720" alt="Passo 1 de 10: a opção Sim, quero ter uma página, marcada e destacada." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 4 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-5">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">5</span>
+          <h3><span class="sr">Passo 5: </span>Salve e continue</h3>
+          <p>Clique em <b>Salvar e continuar</b>. Se um dia não quiser mais a página, é só voltar aqui: nada é apagado.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo</span></div>
+            <a href="imagens/05-ter-pagina-salvar.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/05-ter-pagina-salvar.jpg" width="1280" height="720" alt="O botão Salvar e continuar destacado abaixo das duas opções." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 5 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-6">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">6</span>
+          <h3><span class="sr">Passo 6: </span>Escolha se quer uma foto</h3>
+          <p>A foto é opcional. Ela aparece ao lado do seu nome na lista de alunos e no seu site. Para colocar uma, clique em <b>Enviar foto</b>. Em computadores com câmera, aparece também o botão Tirar foto. Sem foto, aparecem as suas iniciais.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/foto</span></div>
+            <a href="imagens/06-foto.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/06-foto.jpg" width="1280" height="720" alt="Passo 2 de 10: círculo com as iniciais JR e o botão Enviar foto destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 6 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-7">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">7</span>
+          <h3><span class="sr">Passo 7: </span>Pule um passo, se quiser</h3>
+          <p>Para seguir sem mudar nada, use <b>Continuar sem mudar</b>, no fim da tela. Neste exemplo, vamos seguir sem foto.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/foto</span></div>
+            <a href="imagens/07-foto-pular.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/07-foto-pular.jpg" width="1280" height="720" alt="O botão Continuar sem mudar destacado no canto inferior direito." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 7 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-8">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">8</span>
+          <h3><span class="sr">Passo 8: </span>Escolha as cores</h3>
+          <p>Clique numa combinação de cores: a tela muda na hora, para você ver como fica. As cores valem para todo o seu site.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/cores</span></div>
+            <a href="imagens/08-cores.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/08-cores.jpg" width="1280" height="720" alt="Passo 3 de 10: grade de combinações de cores, com Petróleo escolhida e destacada." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 8 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-9">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">9</span>
+          <h3><span class="sr">Passo 9: </span>Salve as cores</h3>
+          <p>Gostou? Clique em <b>Salvar e continuar</b>.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/cores</span></div>
+            <a href="imagens/09-cores-salvar.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/09-cores-salvar.jpg" width="1280" height="720" alt="Abaixo das cores, o botão Salvar e continuar destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 9 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-10">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">10</span>
+          <h3><span class="sr">Passo 10: </span>Confira o endereço do seu site</h3>
+          <p>O endereço do seu site vem do seu e-mail USP: <b>julia.exemplo@usp.br</b> vira <b>discentes.fflch.usp.br/julia.exemplo</b>. Se quiser um mais curto e fácil de lembrar, escreva no campo <b>Link alternativo</b>, usando letras sem acento, números ou hífen. Os dois endereços levam ao mesmo site.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/link</span></div>
+            <a href="imagens/10-link.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/10-link.jpg" width="1280" height="720" alt="Passo 4 de 10: o endereço atual e o campo Link alternativo destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 10 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-11">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">11</span>
+          <h3><span class="sr">Passo 11: </span>Continue</h3>
+          <p>Vamos manter o endereço atual e continuar.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/link</span></div>
+            <a href="imagens/11-link-continuar.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/11-link-continuar.jpg" width="1280" height="720" alt="O botão Continuar sem mudar destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 11 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-12">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">12</span>
+          <h3><span class="sr">Passo 12: </span>Crie uma página sua</h3>
+          <p>Aqui você escreve páginas suas, com texto, imagens e arquivos. Escolha um dos assuntos sugeridos (Minha pesquisa, Publicações, Apresentações, Projeto, Sobre mim, Contato) ou escreva o título que quiser. Vamos criar <b>Minha pesquisa</b>.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/paginas</span></div>
+            <a href="imagens/12-paginas.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/12-paginas.jpg" width="1280" height="720" alt="Passo 5 de 10: os assuntos sugeridos, com Minha pesquisa destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 12 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-13">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">13</span>
+          <h3><span class="sr">Passo 13: </span>Veja o título e o endereço</h3>
+          <p>O título já vem preenchido, e embaixo aparece como vai ficar o endereço da página, dentro do seu site.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/paginas/create?titulo=Minha%20pesquisa&amp;passo=paginas</span></div>
+            <a href="imagens/13-pagina-endereco.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/13-pagina-endereco.jpg" width="1280" height="720" alt="Formulário Nova página: o título Minha pesquisa e o endereço discentes.fflch.usp.br/julia.exemplo/minha-pesquisa destacados." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 13 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-14">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">14</span>
+          <h3><span class="sr">Passo 14: </span>Escreva o texto</h3>
+          <p>No editor, escreva sobre a sua pesquisa. Os botões do alto formatam o texto; <b>Anexar arquivo</b> e <b>Meus arquivos</b> colocam PDFs, apresentações e imagens.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/paginas/create?titulo=Minha%20pesquisa&amp;passo=paginas</span></div>
+            <a href="imagens/14-pagina-texto.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/14-pagina-texto.jpg" width="1280" height="720" alt="O editor de texto com um parágrafo sobre a pesquisa e uma lista de publicações, destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 14 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-15">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">15</span>
+          <h3><span class="sr">Passo 15: </span>Salve a página</h3>
+          <p>Deixe marcado <b>Mostrar no menu</b>, para a página aparecer no alto do site, e clique em <b>Salvar</b>.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/paginas/create?titulo=Minha%20pesquisa&amp;passo=paginas</span></div>
+            <a href="imagens/15-pagina-salvar.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/15-pagina-salvar.jpg" width="1280" height="720" alt="A opção Mostrar no menu marcada e o botão Salvar destacados." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 15 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-16">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">16</span>
+          <h3><span class="sr">Passo 16: </span>Sua página aparece na lista</h3>
+          <p>Pronto, a página aparece em <b>Suas páginas</b>. Você pode criar quantas quiser. Clique em <b>Continuar</b>.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/paginas</span></div>
+            <a href="imagens/16-paginas-lista.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/16-paginas-lista.jpg" width="1280" height="720" alt="A página Minha pesquisa na lista Suas páginas e o botão Continuar destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 16 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-17">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">17</span>
+          <h3><span class="sr">Passo 17: </span>O seu Lattes</h3>
+          <p>Se você tem currículo Lattes, o portal monta uma página com ele, que se atualiza sozinha. Deixe marcado para ela aparecer no menu, ou desmarque se não quiser divulgá-la. Quem não tem Lattes não vê este passo.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/prontas</span></div>
+            <a href="imagens/17-automaticas.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/17-automaticas.jpg" width="1280" height="720" alt="Passo 6 de 10: a opção Lattes marcada e destacada." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 17 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-18">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">18</span>
+          <h3><span class="sr">Passo 18: </span>Arrume o menu</h3>
+          <p>Aqui você define a ordem do menu. Arraste os itens pela alça, à esquerda, ou use as setas.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/menu</span></div>
+            <a href="imagens/18-menu.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/18-menu.jpg" width="1280" height="720" alt="Passo 7 de 10: a pergunta Como fica o menu? destacada, com os itens Lattes e Minha pesquisa." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 18 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-19">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">19</span>
+          <h3><span class="sr">Passo 19: </span>Salve o menu</h3>
+          <p>Clique em <b>Salvar e continuar</b>.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/menu</span></div>
+            <a href="imagens/19-menu-salvar.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/19-menu-salvar.jpg" width="1280" height="720" alt="O botão Salvar e continuar destacado abaixo da lista do menu." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 19 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-20">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">20</span>
+          <h3><span class="sr">Passo 20: </span>Blocos laterais, se quiser</h3>
+          <p>Os blocos laterais são opcionais: caixas que aparecem ao lado do texto em todas as páginas, boas para contato. Neste exemplo, vamos seguir sem blocos.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/blocos</span></div>
+            <a href="imagens/20-blocos.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/20-blocos.jpg" width="1280" height="720" alt="Passo 8 de 10: o desenho das colunas e o botão Continuar sem mudar destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 20 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-21">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">21</span>
+          <h3><span class="sr">Passo 21: </span>Escolha a página inicial</h3>
+          <p>Escolha qual página abre quando alguém entra no seu site. Vamos escolher <b>Minha pesquisa</b>.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/inicial</span></div>
+            <a href="imagens/21-inicial.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/21-inicial.jpg" width="1280" height="720" alt="Passo 9 de 10: o campo Página inicial com Minha pesquisa, destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 21 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-22">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">22</span>
+          <h3><span class="sr">Passo 22: </span>Veja a sua página</h3>
+          <p>Sua página está pronta! Clique em <b>Ver minha página</b>.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes/passo-a-passo/pronto</span></div>
+            <a href="imagens/22-pronto.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/22-pronto.jpg" width="1280" height="720" alt="Passo 10 de 10: a mensagem Sua página está pronta e o botão verde Ver minha página destacado." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 22 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-23">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">23</span>
+          <h3><span class="sr">Passo 23: </span>Seu site no ar</h3>
+          <p>Este é o seu site, com o menu que você montou. Para mudar o texto, use <b>Editar esta página</b>, ali mesmo. Para o resto, volte em <b>Configurar minha página</b> ou use a engrenagem, que mostra todas as configurações em abas.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/julia.exemplo</span></div>
+            <a href="imagens/23-site.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/23-site.jpg" width="1280" height="720" alt="O site da aluna com o menu Lattes e Minha pesquisa e o texto da página." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 23 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-24">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">24</span>
+          <h3><span class="sr">Passo 24: </span>A página do Lattes</h3>
+          <p>A página do Lattes mostra o resumo, a formação e a produção do seu currículo, com o link para o currículo completo. Ela é atualizada a partir do Lattes: para mudar algo, atualize o seu currículo na Plataforma Lattes.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/julia.exemplo/lattes</span></div>
+            <a href="imagens/24-lattes.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/24-lattes.jpg" width="1280" height="720" alt="A página Currículo Lattes da aluna, com os números de artigos e apresentações, o resumo e a formação." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 24 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-25">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">25</span>
+          <h3><span class="sr">Passo 25: </span>Arquivos e espaço em disco</h3>
+          <p>Na engrenagem, aba <b>Arquivos</b>, ficam as imagens e os documentos que você enviou, com o tamanho de cada um, a soma e a barra do espaço usado. Cada aluno tem <b>100 MB</b>. Se faltar espaço, apague o que não usa mais.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br/configuracoes#aba-arquivos</span></div>
+            <a href="imagens/25-arquivos.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/25-arquivos.jpg" width="1280" height="720" alt="A aba Arquivos com a barra 12 MB usados de 100 MB destacada e a lista de arquivos com os tamanhos." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 25 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+      <li class="passo" id="passo-26">
+        <div class="texto">
+          <span class="numero" aria-hidden="true">26</span>
+          <h3><span class="sr">Passo 26: </span>Seu nome na página inicial</h3>
+          <p>Com a página no ar, o seu nome passa a aparecer na lista de alunos da página inicial do portal, com o link para o seu site.</p>
+        </div>
+        <figure>
+          <div class="janela">
+            <div class="barra" aria-hidden="true"><span class="bolinhas"><i></i><i></i><i></i></span><span class="endereco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></svg>discentes.fflch.usp.br</span></div>
+            <a href="imagens/26-lista.jpg" title="Abrir a imagem em tamanho real">
+              <img src="imagens/26-lista.jpg" width="1280" height="720" alt="A lista de alunos da página inicial, com Júlia Exemplo Ramos destacada." loading="lazy" decoding="async">
+            </a>
+          </div>
+          <figcaption>Passo 26 de 26. Em laranja, onde clicar ou olhar.</figcaption>
+        </figure>
+      </li>
+    </ol>
+  </section>
+
+  <section class="duvidas" aria-labelledby="t-duvidas">
+    <h2 id="t-duvidas">Dúvidas comuns</h2>
+    <div class="cartao">
+        <details><summary>Apareceu “Você não pode entrar neste portal”. Por quê?</summary><p>O portal é só para alunos de pós-graduação da FFLCH (mestrado e doutorado) e para alunos de graduação da FFLCH com iniciação científica na FFLCH. Se você acabou de ingressar ou de começar a IC, tente no dia seguinte: o cadastro é atualizado todas as madrugadas. Se o problema continuar, escreva para a Seção de Informática.</p></details><details><summary>Concluí o curso. O que acontece com a minha página?</summary><p>Ela continua no ar, mas você deixa de conseguir entrar para alterá-la. Se voltar à FFLCH com um novo vínculo (por exemplo, do mestrado para o doutorado), o acesso volta sozinho, com a mesma página.</p></details><details><summary>A página do Lattes não aparece para mim.</summary><p>Ela só existe para quem tem currículo Lattes. Se você criou ou atualizou o seu currículo agora, espere alguns dias: os dados chegam da Plataforma Lattes aos sistemas da USP e depois ao portal.</p></details><details><summary>Apareceu “Este endereço já está em uso.”</summary><p>Outra pessoa já usa esse link alternativo. Escolha outro, por exemplo acrescentando a inicial do seu sobrenome.</p></details><details><summary>O que quer dizer “Use só letras sem acento, números, ponto, hífen e sublinhado.”?</summary><p>O endereço não aceita espaços, acentos nem cedilha. Em vez de “joão silva”, use “joao-silva”.</p></details><details><summary>Minha foto não foi aceita.</summary><p>A foto precisa ser uma imagem jpg, png, gif ou webp de até 10 MB. Fotos de celular costumam servir; se a sua for maior, diminua antes de enviar.</p></details><details><summary>Apareceu que o meu espaço acabou.</summary><p>Cada aluno tem 100 MB para imagens e arquivos. Na engrenagem, aba Arquivos, veja o que ocupa mais espaço e apague o que não usa mais (só dá para apagar o que nenhuma página usa).</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="largura">
+    <div>
+      <div class="titulo">Faculdade de Filosofia, Letras e Ciências Humanas</div>
+      <div>Universidade de São Paulo · Atualizado em 18 de dezembro de 2026</div>
+    </div>
+    <div class="meta">
+      <div>Dúvidas ou problemas: <a href="mailto:informatica@fflch.usp.br">informatica@fflch.usp.br</a></div>
+      <div><a href="http://sti.fflch.usp.br/" target="_blank" rel="noopener">© 2026 FFLCH STI</a></div>
+    </div>
+  </div>
+</footer>
+
 </body>
 </html>
