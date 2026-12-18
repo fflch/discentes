@@ -1,0 +1,24 @@
+# Discentes
+
+Portal em que alunos de **pós-graduação** e de **iniciação científica** da FFLCH criam a própria página, como vitrine da pesquisa que fazem.
+Adaptado do sistema dos docentes: mesmas ferramentas de edição, com regras próprias para alunos.
+
+- Entra quem tem vínculo ativo de pós ou de IC na unidade (e os admins). Quem perde o vínculo não entra mais, mas o site continua no ar;
+  quem volta com outro vínculo recupera o mesmo site (o controle é pelo número USP).
+- A página inicial explica o portal e lista só os alunos que criaram o site.
+- Cada aluno tem 200 MB para imagens e arquivos (`DISCENTES_COTA_MB`), com tamanhos e soma na aba "Arquivos".
+- O admin vê os alunos que podem criar sites, os sites criados, os de quem perdeu o vínculo, o uso de disco, e pode desativar sites e
+  bloquear alunos (com aviso por e-mail).
+- Página automática: só o Lattes.
+
+Início rápido:
+
+    cp .env.example .env
+    docker compose up --build -d
+    docker exec -it discentes composer install
+    docker exec -it discentes php artisan key:generate
+    docker exec -it discentes php artisan migrate
+    docker exec -it discentes php artisan alunos:sync
+    docker exec -it discentes php artisan lattes:sync
+
+Acesse http://127.0.0.1:8000. A documentação completa está em [docs/](docs/README.md).

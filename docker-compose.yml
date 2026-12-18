@@ -1,0 +1,102 @@
+services:
+  discentes:
+    build: .
+    image: discentes:latest
+    container_name: discentes
+    ports:
+      - "8000:80"
+    depends_on:
+      - mariadb
+    networks:
+      - discentes-network
+    volumes:
+      - ./:/var/www/html
+    environment:
+      HOME: /tmp
+    user: "${UID:-1000}:${GID:-1000}"
+
+  # Roda as tarefas agendadas (routes/console.php): alunos:sync às 03:00 e lattes:sync às 04:00
+  scheduler:
+    build: .
+    image: discentes:latest
+    container_name: discentes_scheduler
+    restart: always
+    depends_on:
+      - discentes
+      - mariadb
+    networks:
+      - discentes-network
+    volumes:
+      - ./:/var/www/html
+    environment:
+      HOME: /tmp
+    user: "${UID:-1000}:${GID:-1000}"
+    command: php artisan schedule:work
+
+  mariadb:
+    image: mariadb:11
+    container_name: discentes_mariadb
+    restart: always
+    environment:
+      MYSQL_DATABASE: discentes
+      MYSQL_USER: discentes
+      MYSQL_PASSWORD: discentes
+      MYSQL_ROOT_PASSWORD: discentes
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - discentes-network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: discentes_phpmyadmin
+    restart: always
+    depends_on:
+      - mariadb
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mariadb
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: discentes
+    networks:
+      - discentes-network
+
+  selenium:
+    image: selenium/standalone-chrome
+    container_name: discentes_selenium
+    ports:
+      - "7900:7900"
+    networks:
+      - discentes-network
+    shm_size: 2gb
+
+  # No /etc/hosts do seu computador colocar a linha `127.0.0.1 auth.local` 
+  # particularidades do protocolo oAuth1 usado na USP
+  senhaunica-faker:
+    image: uspdev/senhaunica-faker
+    container_name: discentes_senhaunica-faker
+    ports:
+      - "3141:3141"
+    environment:
+          - APP_URL=http://auth.local:3141
+    networks:
+      discentes-network:
+        aliases:
+          - auth.local
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: discentes_mailpit
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Interface Web
+    networks:
+      - discentes-network
+
+networks:
+  discentes-network:
+
+volumes:
+  mariadb_data:

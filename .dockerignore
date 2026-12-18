@@ -1,0 +1,17 @@
+# Nunca levar credenciais nem dados locais para a imagem
+.env
+.env.*
+!.env.example
+.git
+.github
+vendor
+node_modules
+public/vendor
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+*.log
+storage/app/private/*
+tests/Browser/screenshots
+tests/Browser/console
