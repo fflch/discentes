@@ -1,5 +1,8 @@
 @extends('layout')
 
+{{-- só aqui a paleta do aluno vale; um $site de um @foreach em outra tela não pode pintar o portal --}}
+@php $paletaSite = $site; @endphp
+
 {{-- Páginas do site do aluno: o texto principal (@section('miolo')) e as páginas postas nos blocos laterais --}}
 @section('styles')
 @parent

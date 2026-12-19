@@ -3,7 +3,7 @@
   A skin chama a cor principal de "--fflch-blue"; aqui ela vale a cor da paleta, seja qual for.
 --}}
 @php
-  $cores = App\Support\Paleta::atual($site ?? null);
+  $cores = App\Support\Paleta::atual($paletaSite ?? null);
   // caminho sem o domínio: o navegador só usa como molde uma imagem do mesmo endereço da página
   $logo = fn ($nome) => parse_url(asset("vendor/laravel-usp-theme/skins/fflch/images/{$nome}"), PHP_URL_PATH);
 @endphp
