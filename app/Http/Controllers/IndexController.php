@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Aluno;
 use App\Models\Site;
+use App\Support\ExtensaoPorCurso;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
@@ -30,6 +31,8 @@ class IndexController extends Controller
                 'paginas' => (int) ($paginas[$c] ?? 0),
             ]]),
             'exDiscentes' => Site::listados()->whereHas('aluno', fn ($q) => $q->semVinculo())->count(),
+            // discentes de pós com vínculo que ministram ou ministraram extensão: os mesmos da lista para onde o cartão leva
+            'extensao' => ['pessoas' => ExtensaoPorCurso::ministrantes()->count()],
         ]);
     }
 

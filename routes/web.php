@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ArquivoController;
 use App\Http\Controllers\AssistenteController;
 use App\Http\Controllers\ConfiguracaoController;
+use App\Http\Controllers\ExtensaoController;
 use App\Http\Controllers\FotoController;
 use App\Http\Controllers\ImagemController;
 use App\Http\Controllers\IndexController;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [IndexController::class, 'index'])->name('home');
 Route::get('/ex-discentes', [IndexController::class, 'exDiscentes'])->name('ex-discentes');
+Route::get('/cursos-de-extensao', [ExtensaoController::class, 'index'])->name('extensao');
 Route::get('/imagens/{imagem}', [ImagemController::class, 'show'])->name('imagens.show');
 Route::get('/arquivos/{arquivo}', [ArquivoController::class, 'show'])->name('arquivos.show');
 

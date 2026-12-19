@@ -43,13 +43,15 @@ class ReplicadoExtensao extends ReplicadoAlunos
         $condicao = "ec.staedi IN ({$situacoes}) AND e.dtainiofeedi <= '{$hoje}'";
 
         // poucos milhares de linhas na unidade inteira: lê tudo de uma vez e separa aqui os alunos pedidos
-        $ministrantes = DB::fetchAll("SELECT DISTINCT n.codpes, {$campos}, 'Ministrante' AS papel
+        // codofeatvceu é o cod_oferecimentoatv da página da atividade no Apolo (link na página do aluno e na lista por curso)
+        $ministrantes = DB::fetchAll("SELECT DISTINCT n.codpes, {$campos}, x.codofeatvceu, 'Ministrante' AS papel
             {$edicoes} JOIN OFERECIMENTOATIVIDADECEU x ON {$mesmaEdicao}
             JOIN MINISTRANTECEU n ON n.codofeatvceu = x.codofeatvceu WHERE {$condicao}");
         if (! $ministrantes) {
             throw new RuntimeException('O replicado não retornou nenhum ministrante de curso de extensão: consulta incompleta.');
         }
-        $coordenacao = DB::fetchAll("SELECT DISTINCT x.codpes, {$campos}, CASE WHEN x.codpaprsp = 1 THEN 'Coordenação' ELSE 'Vice-coordenação' END AS papel
+        $primeiraAtividade = '(SELECT min(o.codofeatvceu) FROM OFERECIMENTOATIVIDADECEU o WHERE '.str_replace('x.', 'o.', $mesmaEdicao).') AS codofeatvceu';
+        $coordenacao = DB::fetchAll("SELECT DISTINCT x.codpes, {$campos}, {$primeiraAtividade}, CASE WHEN x.codpaprsp = 1 THEN 'Coordenação' ELSE 'Vice-coordenação' END AS papel
             {$edicoes} JOIN RESPONSAVELEDICAOCEU x ON {$mesmaEdicao} WHERE {$condicao} AND x.codpaprsp IN (1, 2)");
 
         $pedidos = array_flip(array_map('intval', $codpes));
@@ -64,6 +66,8 @@ class ReplicadoExtensao extends ReplicadoAlunos
             // uma edição com mais de um oferecimento vai do primeiro início ao último fim
             $cursos[$chave]['inicio'] = min($cursos[$chave]['inicio'], $l['inicio']);
             $cursos[$chave]['fim'] = max($cursos[$chave]['fim'], $l['fim']);
+            // mais de um oferecimento: o link vai para o de menor código
+            $cursos[$chave]['codofeatvceu'] = min(array_filter([$cursos[$chave]['codofeatvceu'] ?? null, $l['codofeatvceu'] ?? null]) ?: [null]);
         }
 
         $hojeIso = now()->toDateString();
@@ -74,6 +78,8 @@ class ReplicadoExtensao extends ReplicadoAlunos
                 continue; // edição encerrada no sistema antes da data prevista
             }
             $saida[(int) $l['codpes']][$andamento ? 'ministrando' : 'ministrados'][] = self::curso($l) + [
+                // a mesma edição para todos que a ministraram: junta as pessoas na lista por curso (ExtensaoPorCurso)
+                'codigo' => trim((string) $l['codcurceu']).'-'.trim((string) $l['codedicurceu']),
                 // na ordem: coordenação antes de ministrante
                 'papeis' => array_values(array_intersect(['Coordenação', 'Vice-coordenação', 'Ministrante'], $l['papeis'])),
             ];
@@ -103,7 +109,9 @@ class ReplicadoExtensao extends ReplicadoAlunos
             // as datas da matrícula são as do certificado; sem elas, as do oferecimento
             $linhas = DB::fetchAll("SELECT m.codpes, m.codcurceu, m.codedicurceu, c.nomcurceu AS nome, mo.dscmdlceu AS modalidade, c.fmtcurceu AS formato,
                     convert(varchar(10), coalesce(m.dtainiprj, e.dtainiofeedi), 23) AS inicio,
-                    convert(varchar(10), coalesce(m.dtafimprj, e.dtafimofeedi), 23) AS fim
+                    convert(varchar(10), coalesce(m.dtafimprj, e.dtafimofeedi), 23) AS fim,
+                    (SELECT min(o.codofeatvceu) FROM OFERECIMENTOATIVIDADECEU o WHERE o.codund = m.codund AND o.codcurceu = m.codcurceu
+                        AND o.codedicurceu = m.codedicurceu AND o.numseqofeedi = m.numseqofeedi) AS codofeatvceu
                 FROM MATRICULACURSOCEU m
                 JOIN EDICAOCURSOOFECEU e ON e.codund = m.codund AND e.codcurceu = m.codcurceu
                     AND e.codedicurceu = m.codedicurceu AND e.numseqofeedi = m.numseqofeedi
@@ -111,8 +119,12 @@ class ReplicadoExtensao extends ReplicadoAlunos
                 LEFT JOIN MODALIDCURSOCEU mo ON mo.codmdlceu = c.codmdlceu
                 WHERE m.stamtrcurceu = 'ENC' AND m.rstmtrcur = 'APR' AND m.codpes IN (".implode(',', $lote).')');
             foreach ($linhas as $l) {
-                // a mesma edição uma vez só, mesmo com matrícula em mais de um oferecimento
-                $cursos[(int) $l['codpes']][$l['codcurceu'].'-'.$l['codedicurceu']] = self::curso($l);
+                // a mesma edição uma vez só, mesmo com matrícula em mais de um oferecimento (fica o de menor código)
+                $chave = $l['codcurceu'].'-'.$l['codedicurceu'];
+                $anterior = $cursos[(int) $l['codpes']][$chave] ?? null;
+                if (! $anterior || ($l['codofeatvceu'] && (! $anterior['atividade'] || (int) $l['codofeatvceu'] < $anterior['atividade']))) {
+                    $cursos[(int) $l['codpes']][$chave] = self::curso($l);
+                }
             }
         }
 
@@ -128,6 +140,7 @@ class ReplicadoExtensao extends ReplicadoAlunos
             'a_distancia' => trim((string) $l['formato']) === 'DIST',
             'inicio' => $l['inicio'],
             'fim' => $l['fim'],
+            'atividade' => (int) ($l['codofeatvceu'] ?? 0) ?: null, // cod_oferecimentoatv do Apolo (Extensao::linkApolo)
         ];
     }
 

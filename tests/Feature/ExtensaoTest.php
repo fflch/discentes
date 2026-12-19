@@ -124,6 +124,60 @@ class ExtensaoTest extends TestCase
         $this->get('/ana/cursos-de-extensao')->assertOk()->assertSee('Escrito por mim')->assertDontSee('Cursos que concluiu');
     }
 
+    public function test_lista_publica_por_curso_so_com_pos_ativos_e_a_home_mostra_a_porcentagem(): void
+    {
+        $this->alunos();
+        $ana = Aluno::where('codpes', 1111111)->first();
+        $dora = Aluno::forceCreate(['codpes' => 4444444, 'nome' => 'Dora Lima', 'categoria' => Aluno::POS, 'nivel' => 'ME', 'programa' => 'Letras']);
+        Aluno::forceCreate(['codpes' => 5555555, 'nome' => 'Eva Reis', 'categoria' => Aluno::POS, 'nivel' => 'ME', 'programa' => 'Letras']); // não ministrou
+        $carla = Aluno::where('codpes', 3333333)->first(); // IC: fica de fora
+        $bruno = Aluno::where('codpes', 2222222)->first(); // perdeu o vínculo: fica de fora, mesmo com site
+        Site::create(['codpes' => 2222222, 'nome' => 'Bruno Ex']);
+        $site = Site::create(['codpes' => 1111111, 'nome' => 'Ana Souza']);
+        Endereco::create(['slug' => 'ana', 'site_id' => $site->id, 'padrao' => true]);
+
+        // a mesma edição (mesmo código) com a Ana e a Dora; um curso em andamento só da Dora, que não tem página
+        $latim = $this->curso('Latim', '2024-06-30') + ['codigo' => '10-1', 'atividade' => 151314];
+        $cria = fn ($aluno, $ministrando, $ministrados) => Extensao::create(['aluno_id' => $aluno->id, 'ministrando' => $ministrando,
+            'ministrados' => $ministrados, 'concluidos' => [], 'total_ministrados' => count($ministrando) + count($ministrados), 'total_concluidos' => 0]);
+        $cria($ana, [], [$latim + ['papeis' => ['Coordenação']]]);
+        $cria($dora, [$this->curso('Grego agora', '2099-01-01', ['Ministrante'])], [$latim + ['papeis' => ['Ministrante']]]);
+        $cria($carla, [], [$this->curso('Curso da IC', '2023-06-30', ['Ministrante'])]);
+        $cria($bruno, [], [$this->curso('Curso do ex', '2023-06-30', ['Ministrante'])]);
+
+        // 2 dos 3 discentes de pós com vínculo
+        $this->get('/')->assertOk()->assertSeeInOrder(['discentes de pós ministram ou ministraram cursos de extensão',
+            'href="'.route('extensao').'"', '2', '67% dos discentes de pós · ver os cursos'], false);
+
+        $resposta = $this->get('/cursos-de-extensao')->assertOk()
+            ->assertSeeInOrder(['Cursos de extensão ministrados por discentes de pós-graduação', '2 discentes de pós-graduação com vínculo ativo',
+                'Em andamento', 'Grego agora', 'Dora Lima', 'Ministrante',
+                'Já realizados', '2024', 'Latim', 'Difusão · A distância · de 01/03/2021 a 30/06/2024', 'Ana Souza', 'Coordenação', 'Dora Lima', 'Ministrante'])
+            ->assertDontSee('Curso da IC')->assertDontSee('Curso do ex');
+        // só quem tem página vira link
+        $resposta->assertSee('<a href="'.route('site', 'ana').'">Ana Souza</a>', false);
+        $resposta->assertSee('<span>Dora Lima</span>', false);
+        // o nome do curso leva à página da atividade no Apolo; sem o código, só o nome
+        $apolo = '<a href="https://uspdigital.usp.br/apolo/apoObterAtividade?cod_oferecimentoatv=151314" target="_blank" rel="noopener">Latim</a>';
+        $this->assertSame(1, substr_count($resposta->getContent(), $apolo)); // a edição aparece uma vez só
+        $resposta->assertDontSee('apoObterAtividade?cod_oferecimentoatv=0', false);
+        $this->get('/ana/cursos-de-extensao')->assertOk()->assertSee($apolo, false);
+
+        // bloqueado pelo admin sai da lista e da conta
+        $dora->update(['bloqueado_em' => now()]);
+        $this->get('/cursos-de-extensao')->assertOk()->assertDontSee('Dora Lima')->assertDontSee('Grego agora')->assertSee('1 discente de pós-graduação com vínculo ativo ministra');
+        $this->get('/')->assertOk()->assertSee('discente de pós ministra ou ministrou cursos de extensão')->assertSee('33% dos discentes de pós');
+    }
+
+    public function test_sem_ministrantes_de_pos_a_lista_nao_existe_e_a_home_nao_mostra_o_cartao(): void
+    {
+        $this->alunos();
+        Extensao::create(['aluno_id' => Aluno::where('codpes', 3333333)->first()->id, 'ministrando' => [],
+            'ministrados' => [$this->curso('Curso da IC', '2023-06-30', ['Ministrante'])], 'concluidos' => [], 'total_ministrados' => 1, 'total_concluidos' => 0]);
+        $this->get('/cursos-de-extensao')->assertNotFound();
+        $this->get('/')->assertOk()->assertDontSee('cursos de extensão');
+    }
+
     public function test_filtro_e_coluna_no_admin(): void
     {
         $this->alunos();

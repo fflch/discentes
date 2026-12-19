@@ -61,6 +61,8 @@
   .discentes .numeros div { display: flex; flex-direction: column; }
   .discentes .numeros dd { order: 1; margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--cor); font-variant-numeric: tabular-nums; }
   .discentes .numeros small { order: 3; margin-top: .35rem; color: var(--cor); font-size: .9rem; font-weight: 600; }
+  .discentes .numeros a { color: inherit; }
+  .discentes .numeros a:hover, .discentes .numeros a:focus { text-decoration: underline; text-decoration-color: var(--destaque); text-decoration-thickness: 3px; text-underline-offset: .2em; }
 
   @media (max-width: 991px) {
     .discentes .abertura { grid-template-columns: minmax(0, 1fr); padding: 1.75rem 1.25rem; gap: 1.5rem; }
@@ -127,7 +129,7 @@
     $comPagina = fn ($v) => $v === 1 ? '1 com página' : $n($v).' com página';
   @endphp
   {{-- só discentes com vínculo ativo: quem conclui o curso ou a IC sai destes números --}}
-  <dl class="numeros" aria-label="Discentes com vínculo ativo">
+  <dl class="numeros" aria-label="Números do portal">
     <div>
       <dt>discentes de pós-graduação</dt>
       <dd>{{ $n($numeros['pos']['discentes']) }}</dd>
@@ -143,6 +145,18 @@
       <dd>{{ $n($total) }}</dd>
       <small>{{ $n($numeros['pos']['paginas']) }} de pós · {{ $n($numeros['ic']['paginas']) }} de IC</small>
     </div>
+    @if ($extensao['pessoas'])
+    @php
+      // sobre os discentes de pós com vínculo do primeiro cartão; abaixo de 1%, uma casa decimal
+      $pct = $numeros['pos']['discentes'] ? 100 * $extensao['pessoas'] / $numeros['pos']['discentes'] : 0;
+      $pct = number_format($pct, $pct < 1 ? 1 : 0, ',', '.');
+    @endphp
+    <div>
+      <dt>{{ $extensao['pessoas'] === 1 ? 'discente de pós ministra ou ministrou' : 'discentes de pós ministram ou ministraram' }} cursos de extensão</dt>
+      <dd><a href="{{ route('extensao') }}">{{ $n($extensao['pessoas']) }}</a></dd>
+      <small><a href="{{ route('extensao') }}">{{ $pct }}% dos discentes de pós · ver os cursos</a></small>
+    </div>
+    @endif
   </dl>
   @endif
 

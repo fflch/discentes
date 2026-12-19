@@ -24,16 +24,20 @@
       'ministrados' => 'Cursos que ministrou',
       'concluidos' => 'Cursos que concluiu',
   ];
+  // nome do curso com link para a página da atividade no Apolo, quando o código já foi copiado
+  $nome = fn ($c) => ($url = App\Models\Extensao::linkApolo($c))
+      ? new Illuminate\Support\HtmlString('<a href="'.e($url).'" target="_blank" rel="noopener">'.e($c['nome']).'</a>')
+      : $c['nome'];
   $formato = fn ($c) => implode(', ', array_filter([$c['modalidade'], $c['a_distancia'] ? 'a distância' : 'presencial']));
 @endphp
-<p class="suave">Cursos de cultura e extensão da FFLCH, segundo os sistemas da USP: os que {{ $site->nome }} ministrou e os que fez e concluiu com aprovação.</p>
+<p class="suave">Cursos de cultura e extensão da FFLCH: os que {{ $site->nome }} ministrou e os que fez e concluiu com aprovação.</p>
 @foreach ($listas as $secao => $cursos)
   <x-bloco :titulo="$titulos[$secao]" :id="$secao" :fechado="in_array($secao, $fechadas, true)" :total="count($cursos)">
     @if ($secao === 'ministrando')
       <ul>
         @foreach ($cursos as $c)
           <li>
-            <strong>{{ $c['nome'] }}</strong>
+            <strong>{{ $nome($c) }}</strong>
             <span class="suave">
               {{ implode(' · ', array_filter([
                   $c['modalidade'],
@@ -58,7 +62,7 @@
             @foreach ($cursos as $c)
               <tr>
                 <td class="numero" title="de {{ $data($c['inicio']) }} a {{ $data($c['fim']) }}">{{ substr($c['fim'], 0, 4) }}</td>
-                <td>{{ $c['nome'] }}</td>
+                <td>{{ $nome($c) }}</td>
                 <td class="tipo">{{ $formato($c) }}</td>
                 @if ($secao === 'ministrados') <td class="tipo">{{ implode(' e ', $c['papeis'] ?? []) }}</td> @endif
               </tr>

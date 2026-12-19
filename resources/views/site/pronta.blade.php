@@ -29,6 +29,17 @@
   .pronta .historico .numero { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cor); font-weight: 600; }
   .pronta .historico .tipo { white-space: nowrap; color: var(--suave); }
   .pronta .historico td a { text-decoration: underline; }
+  /* celular: cada linha vira um item, com o ano à esquerda e o resto empilhado ao lado */
+  @media (max-width: 575px) {
+    .pronta .historico { overflow-x: visible; }
+    .pronta .historico table, .pronta .historico tbody { display: block; overflow: visible; }
+    .pronta .historico thead { display: none; }
+    .pronta .historico tr { display: grid; grid-template-columns: auto 1fr; column-gap: .85rem; padding: .7rem 0; border-bottom: 1px solid var(--linha); }
+    .pronta .historico td { border: 0; padding: 0; }
+    .pronta .historico .numero { grid-row: 1 / span 3; }
+    .pronta .historico td:not(.numero) { grid-column: 2; }
+    .pronta .historico .tipo { white-space: normal; font-size: .9rem; margin-top: .15rem; }
+  }
 </style>
 @endsection
 
