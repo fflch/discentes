@@ -242,6 +242,36 @@ class AlunosTest extends TestCase
         $this->assertNotNull($ana);
     }
 
+    public function test_admin_ve_quem_criou_a_pagina(): void
+    {
+        $aluno = fn ($codpes, $nome) => Aluno::create(['codpes' => $codpes, 'nome' => $nome, 'categoria' => Aluno::POS, 'nivel' => 'ME']);
+        $site = function ($codpes, $nome, $slug, array $dados = []) {
+            $site = Site::create(['codpes' => $codpes, 'nome' => $nome] + $dados);
+            Endereco::create(['slug' => $slug, 'site_id' => $site->id, 'padrao' => true]);
+
+            return $site;
+        };
+        $aluno(1111111, 'Ana Publicada');
+        $site(1111111, 'Ana Publicada', 'ana')->paginas()->create(['titulo' => 'Sobre', 'slug' => 'sobre', 'conteudo' => '<p>Oi</p>']);
+        $aluno(2222222, 'Bia Vazia');
+        $site(2222222, 'Bia Vazia', 'bia'); // entrou, mas ainda não tem página nem Lattes
+        $aluno(3333333, 'Caio Desligou');
+        $site(3333333, 'Caio Desligou', 'caio', ['sem_pagina' => true])->paginas()->create(['titulo' => 'Sobre', 'slug' => 'sobre', 'conteudo' => '<p>Oi</p>']);
+        $aluno(4444444, 'Duda Nunca');
+
+        $this->actingAs($this->admin());
+        $this->get('/admin/alunos')->assertOk()
+            ->assertSeeInOrder(['1', 'com página publicada'])
+            ->assertSeeInOrder(['Ana Publicada', 'Publicada', 'href="'.route('site', 'ana').'"', 'Ver página',
+                'Bia Vazia', 'Ainda sem conteúdo', 'Caio Desligou', 'Desativada pelo aluno', 'Duda Nunca'], false);
+
+        $csv = $this->get('/admin/alunos?csv=1')->assertOk()->streamedContent();
+        $this->assertStringContainsString('"Página publicada";"Endereço da página"', $csv);
+        $this->assertStringContainsString(';sim;sim;'.route('site', 'ana').';', $csv);
+        $this->assertStringContainsString(';sim;"não (desativada pelo aluno)";;', $csv);
+        $this->assertMatchesRegularExpression('/4444444;"Duda Nunca".*;não;não;;/', $csv);
+    }
+
     public function test_cota_de_disco(): void
     {
         Storage::fake();

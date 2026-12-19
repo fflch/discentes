@@ -23,6 +23,7 @@
     <div><strong>{{ number_format($totais[App\Models\Aluno::POS] ?? 0, 0, ',', '.') }}</strong><span>de pós-graduação</span></div>
     <div><strong>{{ number_format($totais[App\Models\Aluno::IC] ?? 0, 0, ',', '.') }}</strong><span>de iniciação científica</span></div>
     <div><strong>{{ number_format($alunos->where('site_exists', true)->count(), 0, ',', '.') }}</strong><span>{{ $categoria || $soLattes || $extensao ? 'desta lista' : '' }} já entraram e têm site</span></div>
+    <div><strong>{{ number_format($alunos->where('pagina', 'publicada')->count(), 0, ',', '.') }}</strong><span>{{ $categoria || $soLattes || $extensao ? 'desta lista' : '' }} com página publicada</span></div>
   </div>
   @php
     $porcento = fn ($parte, $todo) => $todo ? number_format(100 * $parte / $todo, 0, ',', '.').'%' : '0%';
@@ -66,7 +67,7 @@
   @else
     <div class="table-responsive-md">
       <table class="table table-hover admin-lista">
-        <thead><tr><th>Número USP</th><th>Nome</th><th>E-mail</th><th>Categoria</th><th>Nível / programa ou curso / projeto</th><th>Início do vínculo</th><th>Lattes</th><th>Extensão</th><th>Site</th><th></th></tr></thead>
+        <thead><tr><th>Número USP</th><th>Nome</th><th>E-mail</th><th>Categoria</th><th>Nível / programa ou curso / projeto</th><th>Início do vínculo</th><th>Lattes</th><th>Extensão</th><th>Site</th><th>Página</th><th></th></tr></thead>
         <tbody>
           @foreach ($alunos as $aluno)
             <tr>
@@ -104,6 +105,19 @@
               <td data-nome="Site">
                 @if ($aluno->site_exists)
                   <span class="text-success"><i class="fas fa-check"></i> Sim</span>
+                @else
+                  <span class="text-muted">Não</span>
+                @endif
+              </td>
+              <td data-nome="Página" data-ordem="{{ $aluno->pagina === 'publicada' ? 2 : ($aluno->pagina ? 1 : 0) }}">
+                @if ($aluno->pagina === 'publicada')
+                  <span class="text-success text-nowrap"><i class="fas fa-check"></i> Publicada</span>
+                  @if ($aluno->pagina_url)
+                    <a class="d-block small text-nowrap" href="{{ $aluno->pagina_url }}" target="_blank" rel="noopener">Ver página</a>
+                  @endif
+                @elseif ($aluno->pagina)
+                  <span class="text-muted">Não</span>
+                  <small class="d-block text-muted">{{ $aluno->pagina }}</small>
                 @else
                   <span class="text-muted">Não</span>
                 @endif

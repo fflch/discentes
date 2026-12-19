@@ -35,10 +35,26 @@ class AdminController extends Controller
             ->orderBy('nome')
             ->get();
 
+        // página criada: a que está no ar e na home (Site::listados); para as outras, o motivo
+        $publicados = Site::listados()->pluck('codpes')->flip();
+        $sites = Site::with('endereco')->whereIn('codpes', $alunos->where('site_exists', true)->pluck('codpes'))->get()->keyBy('codpes');
+        foreach ($alunos as $a) {
+            $site = $sites[$a->codpes] ?? null;
+            $a->pagina = match (true) {
+                ! $site => null,
+                isset($publicados[$a->codpes]) => 'publicada',
+                (bool) $site->sem_pagina => 'Desativada pelo aluno',
+                $site->desativado_em !== null || $a->bloqueado_em !== null => 'Desativada pelo admin',
+                default => 'Ainda sem conteúdo',
+            };
+            $a->pagina_url = $a->pagina === 'publicada' && $site->endereco ? route('site', $site->endereco->slug) : null;
+        }
+
         if ($request->boolean('csv')) {
-            return $this->csv('alunos-com-vinculo.csv', ['Número USP', 'Nome', 'E-mail', 'Categoria', 'Nível', 'Programa ou projeto', 'Curso de graduação', 'Habilitação', 'Início do vínculo', 'Tem site', 'Lattes', 'Lattes atualizado em', 'Cursos de extensão ministrados', 'Cursos de extensão concluídos'],
+            return $this->csv('alunos-com-vinculo.csv', ['Número USP', 'Nome', 'E-mail', 'Categoria', 'Nível', 'Programa ou projeto', 'Curso de graduação', 'Habilitação', 'Início do vínculo', 'Tem site', 'Página publicada', 'Endereço da página', 'Lattes', 'Lattes atualizado em', 'Cursos de extensão ministrados', 'Cursos de extensão concluídos'],
                 $alunos->map(fn ($a) => [$a->codpes, $a->nome, $a->email, $a->categoriaNome(), Aluno::NIVEIS[$a->nivel] ?? '',
                     $a->programa, $a->curso, $a->habilitacao, $a->inicio_vinculo?->format('d/m/Y'), $a->site_exists ? 'sim' : 'não',
+                    $a->pagina === 'publicada' ? 'sim' : ($a->pagina ? 'não ('.mb_strtolower($a->pagina).')' : 'não'), $a->pagina_url,
                     $a->id_lattes ? 'http://lattes.cnpq.br/'.$a->id_lattes : '', $a->lattes_atualizado_em?->format('d/m/Y'),
                     $a->extensao->total_ministrados ?? 0, $a->extensao->total_concluidos ?? 0]));
         }
