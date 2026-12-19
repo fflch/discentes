@@ -270,6 +270,18 @@ class AlunosTest extends TestCase
         $this->assertStringContainsString(';sim;sim;'.route('site', 'ana').';', $csv);
         $this->assertStringContainsString(';sim;"não (desativada pelo aluno)";;', $csv);
         $this->assertMatchesRegularExpression('/4444444;"Duda Nunca".*;não;não;;/', $csv);
+
+        // filtro: com ou sem página publicada, junto com os outros e na planilha
+        $this->get('/admin/alunos?pagina=com')->assertOk()->assertSee('Ana Publicada')
+            ->assertDontSee('Bia Vazia')->assertDontSee('Caio Desligou')->assertDontSee('Duda Nunca')
+            ->assertSee('href="'.e(route('admin.alunos', ['categoria' => 'pos', 'pagina' => 'com'])).'"', false);
+        $this->get('/admin/alunos?pagina=sem')->assertOk()->assertDontSee('Ana Publicada')
+            ->assertSee('Bia Vazia')->assertSee('Caio Desligou')->assertSee('Duda Nunca');
+        $this->get('/admin/alunos?pagina=inventado')->assertOk()->assertSee('Ana Publicada')->assertSee('Duda Nunca');
+        $this->get('/admin/alunos?pagina=sem&categoria=ic')->assertOk()->assertDontSee('Bia Vazia');
+        $csv = $this->get('/admin/alunos?csv=1&pagina=com')->assertOk()->streamedContent();
+        $this->assertStringContainsString('Ana Publicada', $csv);
+        $this->assertStringNotContainsString('Duda Nunca', $csv);
     }
 
     public function test_cota_de_disco(): void

@@ -178,6 +178,25 @@ class ExtensaoTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('cursos de extensão');
     }
 
+    public function test_home_mostra_quantos_de_pos_e_de_ic_fizeram_cursos_de_extensao(): void
+    {
+        $this->alunos(); // Ana (pós), Carla (IC) e Bruno (ex)
+        Aluno::forceCreate(['codpes' => 4444444, 'nome' => 'Dora Lima', 'categoria' => Aluno::POS, 'nivel' => 'ME', 'programa' => 'Letras']);
+        $fez = fn ($codpes, $total) => Extensao::create(['aluno_id' => Aluno::where('codpes', $codpes)->first()->id, 'ministrando' => [], 'ministrados' => [],
+            'concluidos' => array_fill(0, $total, $this->curso('Inglês', '2022-02-04')), 'total_ministrados' => 0, 'total_concluidos' => $total]);
+        $fez(1111111, 2);
+        $fez(3333333, 1);
+        $fez(2222222, 1); // perdeu o vínculo: fora da conta
+
+        $this->get('/')->assertOk()
+            ->assertSeeInOrder(['discente de pós fez cursos de extensão', '1', '50% dos discentes de pós',
+                'discente de IC fez cursos de extensão', '1', '100% dos discentes de IC']);
+
+        // ninguém de IC fez: o cartão de IC some
+        Extensao::where('aluno_id', Aluno::where('codpes', 3333333)->first()->id)->delete();
+        $this->get('/')->assertOk()->assertSee('discente de pós fez cursos de extensão')->assertDontSee('de IC fez');
+    }
+
     public function test_filtro_e_coluna_no_admin(): void
     {
         $this->alunos();

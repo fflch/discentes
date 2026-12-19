@@ -26,9 +26,13 @@ class AdminController extends Controller
         $soLattes = $request->boolean('lattes');
         // cursos de cultura e extensão (extensao:sync): quem ministrou ou quem concluiu algum
         $extensao = in_array($request->extensao, array_keys(self::FILTROS_EXTENSAO), true) ? $request->extensao : null;
+        // com ou sem página publicada (no ar e na home: Site::listados)
+        $pagina = in_array($request->pagina, ['com', 'sem'], true) ? $request->pagina : null;
+        $publicados = Site::listados()->pluck('codpes');
         $alunos = Aluno::comVinculo()
             ->when($categoria, fn ($q) => $q->where('categoria', $categoria))
             ->when($soLattes, fn ($q) => $q->whereNotNull('id_lattes'))
+            ->when($pagina, fn ($q) => $pagina === 'com' ? $q->whereIn('codpes', $publicados) : $q->whereNotIn('codpes', $publicados))
             ->when($extensao, fn ($q) => $q->whereHas('extensao', fn ($e) => $e->where($extensao === 'ministrou' ? 'total_ministrados' : 'total_concluidos', '>', 0)))
             ->with('extensao:id,aluno_id,total_ministrados,total_concluidos')
             ->withExists('site')
@@ -36,7 +40,7 @@ class AdminController extends Controller
             ->get();
 
         // página criada: a que está no ar e na home (Site::listados); para as outras, o motivo
-        $publicados = Site::listados()->pluck('codpes')->flip();
+        $publicados = $publicados->flip();
         $sites = Site::with('endereco')->whereIn('codpes', $alunos->where('site_exists', true)->pluck('codpes'))->get()->keyBy('codpes');
         foreach ($alunos as $a) {
             $site = $sites[$a->codpes] ?? null;
@@ -64,6 +68,7 @@ class AdminController extends Controller
             'categoria' => $categoria,
             'soLattes' => $soLattes,
             'extensao' => $extensao,
+            'pagina' => $pagina,
             // entre os com vínculo, quantos ministraram e quantos concluíram curso de extensão
             'comExtensao' => Extensao::whereHas('aluno', fn ($q) => $q->comVinculo())
                 ->selectRaw('sum(case when total_ministrados > 0 then 1 else 0 end) as ministrou, sum(case when total_concluidos > 0 then 1 else 0 end) as concluiu')

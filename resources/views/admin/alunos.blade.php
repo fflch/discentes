@@ -22,8 +22,8 @@
     <div><strong>{{ number_format($totais->sum(), 0, ',', '.') }}</strong><span>com vínculo ativo</span></div>
     <div><strong>{{ number_format($totais[App\Models\Aluno::POS] ?? 0, 0, ',', '.') }}</strong><span>de pós-graduação</span></div>
     <div><strong>{{ number_format($totais[App\Models\Aluno::IC] ?? 0, 0, ',', '.') }}</strong><span>de iniciação científica</span></div>
-    <div><strong>{{ number_format($alunos->where('site_exists', true)->count(), 0, ',', '.') }}</strong><span>{{ $categoria || $soLattes || $extensao ? 'desta lista' : '' }} já entraram e têm site</span></div>
-    <div><strong>{{ number_format($alunos->where('pagina', 'publicada')->count(), 0, ',', '.') }}</strong><span>{{ $categoria || $soLattes || $extensao ? 'desta lista' : '' }} com página publicada</span></div>
+    <div><strong>{{ number_format($alunos->where('site_exists', true)->count(), 0, ',', '.') }}</strong><span>{{ $categoria || $soLattes || $extensao || $pagina ? 'desta lista' : '' }} já entraram e têm site</span></div>
+    <div><strong>{{ number_format($alunos->where('pagina', 'publicada')->count(), 0, ',', '.') }}</strong><span>{{ $categoria || $soLattes || $extensao || $pagina ? 'desta lista' : '' }} com página publicada</span></div>
   </div>
   @php
     $porcento = fn ($parte, $todo) => $todo ? number_format(100 * $parte / $todo, 0, ',', '.').'%' : '0%';
@@ -42,13 +42,18 @@
     · {{ number_format((int) $comExtensao?->concluiu, 0, ',', '.') }} concluíram algum com aprovação ({{ $porcento((int) $comExtensao?->concluiu, $totais->sum()) }})
   </p>
   {{-- cada filtro muda só o que é dele e mantém os outros --}}
-  @php $url = fn (array $mudar) => route('admin.alunos', array_filter(array_merge(['categoria' => $categoria, 'lattes' => $soLattes, 'extensao' => $extensao], $mudar))); @endphp
+  @php $url = fn (array $mudar) => route('admin.alunos', array_filter(array_merge(['categoria' => $categoria, 'lattes' => $soLattes, 'extensao' => $extensao, 'pagina' => $pagina], $mudar))); @endphp
 
   <div class="ferramentas">
     <div class="btn-group filtro" role="group" aria-label="Categoria">
       <a class="btn btn-sm {{ ! $categoria ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ $url(['categoria' => null]) }}">Todos</a>
       @foreach (App\Models\Aluno::CATEGORIAS as $chave => $nome)
         <a class="btn btn-sm {{ $categoria === $chave ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ $url(['categoria' => $chave]) }}">{{ $nome }}</a>
+      @endforeach
+    </div>
+    <div class="btn-group filtro" role="group" aria-label="Página">
+      @foreach ([null => 'Com e sem página', 'com' => 'Com página', 'sem' => 'Sem página'] as $chave => $nome)
+        <a class="btn btn-sm {{ $pagina === ($chave ?: null) ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ $url(['pagina' => $chave ?: null]) }}">{{ $nome }}</a>
       @endforeach
     </div>
     <a class="btn btn-sm {{ $soLattes ? 'btn-primary' : 'btn-outline-primary' }} filtro-lattes" href="{{ $url(['lattes' => ! $soLattes]) }}">

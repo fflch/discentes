@@ -33,6 +33,9 @@ class IndexController extends Controller
             'exDiscentes' => Site::listados()->whereHas('aluno', fn ($q) => $q->semVinculo())->count(),
             // discentes de pós com vínculo que ministram ou ministraram extensão: os mesmos da lista para onde o cartão leva
             'extensao' => ['pessoas' => ExtensaoPorCurso::ministrantes()->count()],
+            // discentes com vínculo que fizeram e concluíram com aprovação algum curso de extensão, por categoria
+            'fizeramExtensao' => Aluno::comVinculo()->whereHas('extensao', fn ($q) => $q->where('total_concluidos', '>', 0))
+                ->selectRaw('categoria, count(*) as total')->groupBy('categoria')->pluck('total', 'categoria'),
         ]);
     }
 

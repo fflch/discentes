@@ -61,6 +61,7 @@
   .discentes .numeros div { display: flex; flex-direction: column; }
   .discentes .numeros dd { order: 1; margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--cor); font-variant-numeric: tabular-nums; }
   .discentes .numeros small { order: 3; margin-top: .35rem; color: var(--cor); font-size: .9rem; font-weight: 600; }
+  @media (min-width: 992px) { .discentes .numeros { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* duas linhas de três */
   .discentes .numeros a { color: inherit; }
   .discentes .numeros a:hover, .discentes .numeros a:focus { text-decoration: underline; text-decoration-color: var(--destaque); text-decoration-thickness: 3px; text-underline-offset: .2em; }
 
@@ -127,6 +128,12 @@
   @php
     $n = fn ($v) => number_format($v, 0, ',', '.');
     $comPagina = fn ($v) => $v === 1 ? '1 com página' : $n($v).' com página';
+    // porcentagem de um total; abaixo de 1%, com uma casa decimal
+    $porcento = function ($parte, $todo) {
+        $p = $todo ? 100 * $parte / $todo : 0;
+
+        return number_format($p, $p > 0 && $p < 1 ? 1 : 0, ',', '.').'%';
+    };
   @endphp
   {{-- só discentes com vínculo ativo: quem conclui o curso ou a IC sai destes números --}}
   <dl class="numeros" aria-label="Números do portal">
@@ -146,17 +153,23 @@
       <small>{{ $n($numeros['pos']['paginas']) }} de pós · {{ $n($numeros['ic']['paginas']) }} de IC</small>
     </div>
     @if ($extensao['pessoas'])
-    @php
-      // sobre os discentes de pós com vínculo do primeiro cartão; abaixo de 1%, uma casa decimal
-      $pct = $numeros['pos']['discentes'] ? 100 * $extensao['pessoas'] / $numeros['pos']['discentes'] : 0;
-      $pct = number_format($pct, $pct < 1 ? 1 : 0, ',', '.');
-    @endphp
     <div>
       <dt>{{ $extensao['pessoas'] === 1 ? 'discente de pós ministra ou ministrou' : 'discentes de pós ministram ou ministraram' }} cursos de extensão</dt>
       <dd><a href="{{ route('extensao') }}">{{ $n($extensao['pessoas']) }}</a></dd>
-      <small><a href="{{ route('extensao') }}">{{ $pct }}% dos discentes de pós · ver os cursos</a></small>
+      <small><a href="{{ route('extensao') }}">{{ $porcento($extensao['pessoas'], $numeros['pos']['discentes']) }} dos discentes de pós · ver os cursos</a></small>
     </div>
     @endif
+    {{-- fizeram e concluíram com aprovação algum curso de extensão, sobre os discentes com vínculo de cada categoria --}}
+    @foreach (['pos' => 'de pós', 'ic' => 'de IC'] as $cat => $de)
+      @php $fizeram = (int) ($fizeramExtensao[$cat] ?? 0); @endphp
+      @if ($fizeram)
+      <div>
+        <dt>{{ $fizeram === 1 ? "discente {$de} fez" : "discentes {$de} fizeram" }} cursos de extensão</dt>
+        <dd>{{ $n($fizeram) }}</dd>
+        <small>{{ $porcento($fizeram, $numeros[$cat]['discentes']) }} dos discentes {{ $de }}</small>
+      </div>
+      @endif
+    @endforeach
   </dl>
   @endif
 
