@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Aluno;
+use App\Models\Extensao;
 use App\Models\Site;
 use App\Support\Cota;
 use App\Support\Moderacao;
@@ -15,29 +16,42 @@ use Illuminate\Support\Facades\Storage;
 /** Telas só do admin (gate "admin"). */
 class AdminController extends Controller
 {
+    /** Filtro de cursos de cultura e extensão na lista de alunos: valor de ?extensao= => rótulo */
+    const FILTROS_EXTENSAO = ['ministrou' => 'Ministraram extensão', 'concluiu' => 'Concluíram extensão'];
+
     /** Alunos de pós e de IC com vínculo ativo: os que podem entrar e criar site. Com ?csv=1, baixa a lista. */
     public function alunos(Request $request)
     {
         $categoria = in_array($request->categoria, array_keys(Aluno::CATEGORIAS), true) ? $request->categoria : null;
         $soLattes = $request->boolean('lattes');
+        // cursos de cultura e extensão (extensao:sync): quem ministrou ou quem concluiu algum
+        $extensao = in_array($request->extensao, array_keys(self::FILTROS_EXTENSAO), true) ? $request->extensao : null;
         $alunos = Aluno::comVinculo()
             ->when($categoria, fn ($q) => $q->where('categoria', $categoria))
             ->when($soLattes, fn ($q) => $q->whereNotNull('id_lattes'))
+            ->when($extensao, fn ($q) => $q->whereHas('extensao', fn ($e) => $e->where($extensao === 'ministrou' ? 'total_ministrados' : 'total_concluidos', '>', 0)))
+            ->with('extensao:id,aluno_id,total_ministrados,total_concluidos')
             ->withExists('site')
             ->orderBy('nome')
             ->get();
 
         if ($request->boolean('csv')) {
-            return $this->csv('alunos-com-vinculo.csv', ['Número USP', 'Nome', 'E-mail', 'Categoria', 'Nível', 'Programa ou projeto', 'Curso de graduação', 'Habilitação', 'Início do vínculo', 'Tem site', 'Lattes', 'Lattes atualizado em'],
+            return $this->csv('alunos-com-vinculo.csv', ['Número USP', 'Nome', 'E-mail', 'Categoria', 'Nível', 'Programa ou projeto', 'Curso de graduação', 'Habilitação', 'Início do vínculo', 'Tem site', 'Lattes', 'Lattes atualizado em', 'Cursos de extensão ministrados', 'Cursos de extensão concluídos'],
                 $alunos->map(fn ($a) => [$a->codpes, $a->nome, $a->email, $a->categoriaNome(), Aluno::NIVEIS[$a->nivel] ?? '',
                     $a->programa, $a->curso, $a->habilitacao, $a->inicio_vinculo?->format('d/m/Y'), $a->site_exists ? 'sim' : 'não',
-                    $a->id_lattes ? 'http://lattes.cnpq.br/'.$a->id_lattes : '', $a->lattes_atualizado_em?->format('d/m/Y')]));
+                    $a->id_lattes ? 'http://lattes.cnpq.br/'.$a->id_lattes : '', $a->lattes_atualizado_em?->format('d/m/Y'),
+                    $a->extensao->total_ministrados ?? 0, $a->extensao->total_concluidos ?? 0]));
         }
 
         return view('admin.alunos', [
             'alunos' => $alunos,
             'categoria' => $categoria,
             'soLattes' => $soLattes,
+            'extensao' => $extensao,
+            // entre os com vínculo, quantos ministraram e quantos concluíram curso de extensão
+            'comExtensao' => Extensao::whereHas('aluno', fn ($q) => $q->comVinculo())
+                ->selectRaw('sum(case when total_ministrados > 0 then 1 else 0 end) as ministrou, sum(case when total_concluidos > 0 then 1 else 0 end) as concluiu')
+                ->first(),
             'totais' => Aluno::comVinculo()->selectRaw('categoria, count(*) as total')->groupBy('categoria')->pluck('total', 'categoria'),
             'comLattes' => Aluno::comVinculo()->whereNotNull('id_lattes')->selectRaw('categoria, count(*) as total')->groupBy('categoria')->pluck('total', 'categoria'),
         ]);

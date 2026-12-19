@@ -44,6 +44,12 @@ class Aluno extends Model
         return $this->hasOne(Lattes::class);
     }
 
+    /** Cursos de cultura e extensão que ministrou ou concluiu (extensao:sync); sem nenhum, não há linha */
+    public function extensao(): HasOne
+    {
+        return $this->hasOne(Extensao::class);
+    }
+
     /** Com vínculo de pós ou de IC no momento: são os que podem entrar e criar site */
     public function scopeComVinculo(Builder $query): void
     {

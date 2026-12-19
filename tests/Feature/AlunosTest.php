@@ -171,6 +171,35 @@ class AlunosTest extends TestCase
         $this->assertNotNull($davi);
     }
 
+    public function test_home_mostra_os_numeros_so_de_quem_tem_vinculo(): void
+    {
+        $pagina = function (int $codpes, string $slug) {
+            $site = Site::create(['codpes' => $codpes, 'nome' => $slug]);
+            Endereco::create(['slug' => $slug, 'site_id' => $site->id, 'padrao' => true]);
+            $site->paginas()->create(['titulo' => 'Pesquisa', 'slug' => 'pesquisa']);
+        };
+        Aluno::create(['codpes' => 1111111, 'nome' => 'Ana', 'categoria' => Aluno::POS]);
+        Aluno::create(['codpes' => 2222222, 'nome' => 'Bia', 'categoria' => Aluno::POS]);
+        Aluno::create(['codpes' => 3333333, 'nome' => 'Carla', 'categoria' => Aluno::POS]);
+        Aluno::create(['codpes' => 4444444, 'nome' => 'Davi', 'categoria' => Aluno::IC]);
+        Aluno::create(['codpes' => 5555555, 'nome' => 'Eva', 'categoria' => Aluno::IC]);
+        // ex-discentes, com página: não entram em nenhum número da home
+        Aluno::create(['codpes' => 6666666, 'nome' => 'Fábio', 'categoria' => Aluno::POS, 'vinculo_perdido_em' => '2026-06-30 03:00:00']);
+        Aluno::create(['codpes' => 7777777, 'nome' => 'Gil', 'categoria' => Aluno::IC, 'vinculo_perdido_em' => '2026-06-30 03:00:00']);
+        $pagina(1111111, 'ana');
+        $pagina(2222222, 'bia');
+        $pagina(4444444, 'davi');
+        $pagina(6666666, 'fabio');
+        $pagina(7777777, 'gil');
+
+        $this->get('/')->assertOk()->assertSeeInOrder([
+            'discentes de pós-graduação', '3', '2 com página',
+            'discentes de iniciação científica', '2', '1 com página',
+            'páginas publicadas', '3', '2 de pós · 1 de IC',
+        ]);
+        $this->get('/ex-discentes')->assertOk()->assertDontSee('páginas publicadas');
+    }
+
     public function test_telas_do_admin(): void
     {
         Storage::fake();

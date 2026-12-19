@@ -50,9 +50,9 @@ class MenuTest extends TestCase
         return $this->actingAs($this->user)->put('/configuracoes/menu', ['com_menu' => 1, 'itens' => $itens] + $outros);
     }
 
-    public function test_so_o_lattes_e_pagina_automatica_e_vem_no_menu(): void
+    public function test_lattes_e_extensao_sao_paginas_automaticas_e_vem_no_menu(): void
     {
-        $this->assertSame(['lattes'], $this->site->menuItens()->pluck('tipo')->all());
+        $this->assertSame(['lattes', 'extensao'], $this->site->menuItens()->pluck('tipo')->all());
 
         // sem Lattes no replicado, a página não existe e não aparece no menu
         $this->get('/fulana/lattes')->assertNotFound();
@@ -303,7 +303,7 @@ class MenuTest extends TestCase
         $this->comLattes();
         $contato = $this->pagina('Contato', 'contato');
         $this->actingAs($this->user);
-        $passos = ['ter-pagina', 'foto', 'cores', 'link', 'paginas', 'prontas', 'menu', 'blocos', 'inicial', 'pronto'];
+        $passos = ['ter-pagina', 'foto', 'cores', 'link', 'paginas', 'prontas', 'conteudo', 'menu', 'blocos', 'inicial', 'pronto'];
         foreach ($passos as $n => $passo) {
             $this->get('/configuracoes/passo-a-passo/'.$passo)->assertOk()->assertSee('Passo '.($n + 1).' de '.count($passos));
         }

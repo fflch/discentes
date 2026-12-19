@@ -48,6 +48,16 @@
   .lattes details { border-bottom: 1px solid var(--linha); }
   .lattes summary { padding: .85rem 0; font-size: 1.05rem; font-weight: 600; color: var(--cor); cursor: pointer; }
   .lattes summary span { margin-left: .35rem; font-weight: 400; color: var(--suave); }
+  /* listas que abrem e fecham: uma seta no lugar do triângulo, que gira ao abrir */
+  .lattes details.lista > summary { display: flex; align-items: baseline; list-style: none; border-radius: .25rem; transition: color .15s; }
+  .lattes details.lista > summary::-webkit-details-marker { display: none; }
+  .lattes details.lista > summary::before { content: ""; flex: 0 0 auto; width: .5rem; height: .5rem; margin: 0 .85rem 0 .15rem; border-right: 2px solid var(--destaque); border-bottom: 2px solid var(--destaque); transform: translateY(-.1rem) rotate(-45deg); transition: transform .2s ease; }
+  .lattes details.lista[open] > summary::before { transform: translateY(-.2rem) rotate(45deg); }
+  .lattes details.lista > summary:hover { color: var(--fflch-ink, #24272b); }
+  .lattes details.lista > summary:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+  .lattes details.lista[open] > .itens { animation: lista-abrir .25s ease-out; }
+  @keyframes lista-abrir { from { opacity: 0; transform: translateY(-.3rem); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .lattes details.lista > summary::before, .lattes details.lista[open] > .itens { transition: none; animation: none; } }
   .lattes .itens { list-style: none; margin: 0 0 1.25rem; padding: 0; max-width: 85ch; }
   .lattes .itens li { display: flex; gap: 1rem; padding: .55rem 0; overflow-wrap: anywhere; }
   .lattes .itens li > div { min-width: 0; }
@@ -63,14 +73,58 @@
 
 @section('miolo')
 @php
-  // na ordem de ESTATISTICAS; cada número leva à lista de onde foi contado
-  $numeros = array_filter(array_map(fn ($n) => $lattes->estatisticas[$n] ?? 0, array_combine($n = array_keys(App\Support\LattesXml::ESTATISTICAS), $n)));
+  $perfil = $lattes->perfil ?? [];
+  // grupos da produção pela chave do bloco; um grupo que saiu de LattesProducao::TIPOS, numa cópia antiga, vai para o fim
+  $producao = [];
+  foreach ($lattes->producao ?? [] as $grupo => $tipos) {
+      $producao[App\Support\PaginasProntas::grupo($grupo)] = [$grupo, $tipos];
+  }
+  $secoes = $secoes ?? App\Support\PaginasProntas::secoes('lattes', null);
+  $secoes = array_merge($secoes, array_diff(array_keys($producao), array_keys(App\Support\PaginasProntas::secoesDe('lattes'))));
+  // os fechados vêm só com o título; nos grupos da produção e na pesquisa, os títulos das listas ficam, todas fechadas
+  $fechadas ??= [];
+  $fechado = fn ($s) => in_array($s, $fechadas, true);
+
+  // na ordem de ESTATISTICAS; cada número leva à lista de onde foi contado, e sai junto com ela
+  $numeros = array_filter(array_map(fn ($n) => $lattes->estatisticas[$n] ?? 0, array_combine($n = array_keys(App\Support\LattesXml::ESTATISTICAS), $n)),
+      fn ($total, $nome) => $total && in_array(App\Support\PaginasProntas::grupo(App\Support\LattesXml::ESTATISTICAS[$nome][0]), $secoes, true), ARRAY_FILTER_USE_BOTH);
   $pagina = ltrim(request()->getPathInfo(), '/'); // o tema usa <base>, que mudaria o destino de "#..."
-  $pesquisa = ($lattes->perfil['linhas'] ?? []) || ($lattes->perfil['projetos'] ?? []);
   $series = App\Support\LattesSeries::montar($lattes->producao, now()->year);
-  $nuvens = $lattes->perfil['nuvens'] ?? []; // vazio nas cópias anteriores à versão 3 da extração
-  $temNuvens = ($nuvens['palavras'] ?? []) || ($nuvens['coautores'] ?? []);
-  $indice = array_merge($series ? ['Ao longo dos anos'] : [], $temNuvens ? ['Temas e coautorias'] : [], $pesquisa ? ['Pesquisa'] : [], array_keys($lattes->producao ?? []));
+  $nuvens = $perfil['nuvens'] ?? []; // vazio nas cópias anteriores à versão 3 da extração
+  $conteudo = [
+      'resumo' => (bool) $lattes->resumo,
+      'premios' => (bool) $lattes->premios,
+      'formacao' => (bool) $lattes->formacao,
+      'areas' => (bool) ($perfil['areas'] ?? []),
+      'graficos' => (bool) $series,
+      'nuvens' => ($nuvens['palavras'] ?? []) || ($nuvens['coautores'] ?? []),
+      'linhas' => (bool) ($perfil['linhas'] ?? []),
+      'projetos' => (bool) ($perfil['projetos'] ?? []),
+  ] + array_map(fn () => true, $producao);
+  $comDados = array_values(array_filter($secoes, fn ($s) => $conteudo[$s] ?? false));
+
+  // o índice segue a ordem dos blocos; linhas e projetos ficam sob "Pesquisa"
+  $indice = array_values(array_unique(array_filter(array_map(fn ($s) => match ($s) {
+      'graficos' => 'Ao longo dos anos',
+      'nuvens' => 'Temas e coautorias',
+      'linhas', 'projetos' => 'Pesquisa',
+      default => $producao[$s][0] ?? null,
+  }, $comDados))));
+  $conteudo += ['numeros' => (bool) $numeros, 'indice' => (bool) $indice];
+
+  // blocos vizinhos que dividem o espaço: resumo, prêmios e formação em duas colunas; linhas e projetos sob "Pesquisa"
+  $partes = [];
+  foreach (array_filter($secoes, fn ($s) => $conteudo[$s] ?? false) as $s) {
+      $junto = match ($s) { 'resumo', 'premios', 'formacao' => 'colunas', 'linhas', 'projetos' => 'pesquisa', default => null };
+      $ultima = array_key_last($partes);
+      if ($junto && $ultima !== null && $partes[$ultima][0] === $junto) {
+          $partes[$ultima][1][] = $s;
+      } else {
+          $partes[] = [$junto ?? $s, [$s]];
+      }
+  }
+  $pesquisa = array_values(array_intersect($comDados, ['linhas', 'projetos']));
+  $idPesquisa = true;
 @endphp
 <article class="lattes">
   <header>
@@ -96,93 +150,123 @@
     </div>
   </header>
 
-  @if ($numeros)
-    <dl class="numeros">
-      @foreach ($numeros as $nome => $total)
-        <div>
-          <dt>{{ $nome }}</dt>
-          <dd><a href="{{ $pagina }}#{{ Str::slug(implode(' ', array_filter(App\Support\LattesXml::ESTATISTICAS[$nome]))) }}" aria-label="{{ $nome }}: {{ $total }}. Ver a lista">{{ $total }}</a></dd>
-        </div>
-      @endforeach
-    </dl>
-  @endif
-
-  @if ($indice)
-    <nav class="indice" aria-label="Seções do currículo">
-      @foreach ($indice as $nome)
-        <a href="{{ $pagina }}#{{ Str::slug($nome) }}">{{ $nome }}</a>
-      @endforeach
-    </nav>
-  @endif
-
-  <div class="row">
-    @if ($lattes->resumo || $lattes->premios)
-      <div class="col-lg-7">
-        @if ($lattes->resumo)
-          <section>
-            <h2>Resumo</h2>
-            <p class="resumo">{!! nl2br(e($lattes->resumo)) !!}</p>
-          </section>
-        @endif
-        @if ($lattes->premios)
-          <section>
-            <h2>Prêmios e títulos</h2>
-            <ul class="premios">
-              {{-- do mais recente para o mais antigo --}}
-              @foreach (array_reverse($lattes->premios) as $p)
-                <li><span class="ano">{{ $p['ano'] }}</span> <span>{{ $p['nome'] }}</span></li>
-              @endforeach
-            </ul>
-          </section>
-        @endif
-      </div>
-    @endif
-
-    @if ($lattes->formacao)
-      <section class="col-lg-5">
-        <h2>Formação acadêmica</h2>
-        <ol class="formacao">
-          @foreach ($lattes->formacao as $f)
-            <li>
-              <strong>{{ $f['titulo'] }}{{ $f['curso'] ? ' em '.$f['curso'] : '' }}</strong>
-              <span class="suave">{{ implode(', ', array_filter([$f['instituicao'], $f['ano'], $f['situacao'] ?? null])) }}</span>
-            </li>
+  @foreach ($partes as [$parte, $chaves])
+    @switch ($parte)
+      @case ('numeros')
+        <dl class="numeros">
+          @foreach ($numeros as $nome => $total)
+            <div>
+              <dt>{{ $nome }}</dt>
+              <dd><a href="{{ $pagina }}#{{ Str::slug(implode(' ', array_filter(App\Support\LattesXml::ESTATISTICAS[$nome]))) }}" aria-label="{{ $nome }}: {{ $total }}. Ver a lista">{{ $total }}</a></dd>
+            </div>
           @endforeach
-        </ol>
-      </section>
-    @endif
-  </div>
+        </dl>
+        @break
 
-  @if ($lattes->perfil['areas'] ?? [])
-    <section>
-      <h2>Áreas de atuação</h2>
-      <ul class="etiquetas">
-        @foreach ($lattes->perfil['areas'] as $area)
-          <li>{{ $area }}</li>
-        @endforeach
-      </ul>
-      @if ($lattes->perfil['idiomas'])
-        <p class="suave">Idiomas: {{ implode(', ', $lattes->perfil['idiomas']) }}</p>
-      @endif
-    </section>
-  @endif
+      @case ('indice')
+        <nav class="indice" aria-label="Seções do currículo">
+          @foreach ($indice as $nome)
+            <a href="{{ $pagina }}#{{ Str::slug($nome) }}">{{ $nome }}</a>
+          @endforeach
+        </nav>
+        @break
 
-  @includeWhen($series, 'site.lattes-graficos')
-  @includeWhen($temNuvens, 'site.lattes-nuvens')
-  @include('site.lattes-producao')
+      @case ('colunas')
+        {{-- a formação numa coluna estreita, ao lado do resumo e dos prêmios; fica à esquerda se vier antes deles --}}
+        @php
+          $largas = array_values(array_diff($chaves, ['formacao']));
+          $colunas = array_filter([$chaves[0] === 'formacao' ? 'formacao' : null, $largas ? 'largas' : null, in_array('formacao', $chaves, true) && $chaves[0] !== 'formacao' ? 'formacao' : null]);
+        @endphp
+        <div class="row">
+          @foreach ($colunas as $coluna)
+            @if ($coluna === 'largas')
+              <div class="col-lg-7">
+                @foreach ($largas as $chave)
+                  @if ($chave === 'resumo')
+                    <x-bloco titulo="Resumo" :fechado="$fechado('resumo')">
+                      <p class="resumo">{!! nl2br(e($lattes->resumo)) !!}</p>
+                    </x-bloco>
+                  @else
+                    <x-bloco titulo="Prêmios e títulos" :fechado="$fechado('premios')" :total="count($lattes->premios)">
+                      <ul class="premios">
+                        {{-- do mais recente para o mais antigo --}}
+                        @foreach (array_reverse($lattes->premios) as $p)
+                          <li><span class="ano">{{ $p['ano'] }}</span> <span>{{ $p['nome'] }}</span></li>
+                        @endforeach
+                      </ul>
+                    </x-bloco>
+                  @endif
+                @endforeach
+              </div>
+            @else
+              <div class="col-lg-5">
+              <x-bloco titulo="Formação acadêmica" :fechado="$fechado('formacao')" :total="count($lattes->formacao)">
+                <ol class="formacao">
+                  @foreach ($lattes->formacao as $f)
+                    <li>
+                      <strong>{{ $f['titulo'] }}{{ $f['curso'] ? ' em '.$f['curso'] : '' }}</strong>
+                      <span class="suave">{{ implode(', ', array_filter([$f['instituicao'], $f['ano'], $f['situacao'] ?? null])) }}</span>
+                    </li>
+                  @endforeach
+                </ol>
+              </x-bloco>
+              </div>
+            @endif
+          @endforeach
+        </div>
+        @break
+
+      @case ('areas')
+        <x-bloco titulo="Áreas de atuação" :fechado="$fechado('areas')" :total="count($perfil['areas'])">
+          <ul class="etiquetas">
+            @foreach ($perfil['areas'] as $area)
+              <li>{{ $area }}</li>
+            @endforeach
+          </ul>
+          @if ($perfil['idiomas'] ?? [])
+            <p class="suave">Idiomas: {{ implode(', ', $perfil['idiomas']) }}</p>
+          @endif
+        </x-bloco>
+        @break
+
+      @case ('graficos')
+        @include('site.lattes-graficos', ['fechado' => $fechado('graficos')])
+        @break
+
+      @case ('nuvens')
+        @include('site.lattes-nuvens', ['fechado' => $fechado('nuvens')])
+        @break
+
+      @case ('pesquisa')
+        {{-- separadas por outro bloco, cada uma leva o próprio título --}}
+        @include('site.lattes-pesquisa', [
+            'id' => $idPesquisa,
+            'titulo' => count($chaves) === count($pesquisa) ? 'Pesquisa' : ($chaves[0] === 'linhas' ? 'Linhas de pesquisa' : 'Projetos'),
+            'fechadas' => array_values(array_filter($chaves, $fechado)),
+        ])
+        @php $idPesquisa = false; @endphp
+        @break
+
+      @default
+        @include('site.lattes-grupo', ['grupo' => $producao[$parte][0], 'tipos' => $producao[$parte][1], 'fechado' => $fechado($parte)])
+    @endswitch
+  @endforeach
 </article>
 @endsection
 
 @section('javascripts_bottom')
 @parent
 <script>
-  // quem chega pelo número do topo encontra a lista já aberta
+  // quem chega pelo número do topo ou pelos atalhos encontra a lista já aberta, mesmo num bloco fechado
   function abrirLista() {
     const alvo = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (alvo && alvo.tagName === 'DETAILS') { alvo.open = true; alvo.scrollIntoView(); }
+    if (!alvo) return;
+    let aberto = false;
+    for (let d = alvo.closest('details'); d; d = d.parentElement.closest('details')) { aberto ||= !d.open; d.open = true; }
+    if (aberto) alvo.scrollIntoView();
   }
   window.addEventListener('hashchange', abrirLista);
-  document.querySelectorAll('.lattes .numeros a').forEach(a => a.addEventListener('click', () => setTimeout(abrirLista)));
+  document.querySelectorAll('.lattes .numeros a, .lattes .indice a').forEach(a => a.addEventListener('click', () => setTimeout(abrirLista)));
   abrirLista();
 </script>
 @endsection

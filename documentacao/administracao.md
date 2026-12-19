@@ -8,11 +8,14 @@ Os admins são os números USP de `SENHAUNICA_ADMINS` (ou quem for promovido na 
 Alunos de pós-graduação e de iniciação científica da FFLCH com vínculo ativo, copiados do replicado todas as madrugadas. Mostra **número USP,
 nome, e-mail, categoria (pós ou IC), nível e programa** (pós) ou **curso de graduação, habilitação e título do projeto** (IC, ex.: "Letras ·
 Bacharelado - Habilitação: Português e Grego (matutino) · Projeto: ..."), **data de início do vínculo**, se o aluno tem
-**currículo Lattes** no replicado (com link e data da última atualização) e se já tem site. Um resumo mostra quantos têm Lattes, no
-total e em cada categoria.
+**currículo Lattes** no replicado (com link e data da última atualização), **cursos de cultura e extensão** (coluna "Extensão": quantos
+ministrou e quantos concluiu com aprovação) e se já tem site. Um resumo mostra quantos têm Lattes, no total e em cada categoria, e quantos
+ministraram e concluíram cursos de extensão.
 
-- Filtros: todos, só pós-graduação, só iniciação científica, e **só com Lattes** (combina com os outros).
-- **Baixar planilha**: CSV (separado por ponto e vírgula, abre no Excel) com a lista filtrada, incluindo curso e habilitação da IC.
+- Filtros: todos, só pós-graduação, só iniciação científica, **só com Lattes**, **Ministraram extensão** e **Concluíram extensão**
+  (combinam entre si; clicar de novo num filtro marcado o desliga).
+- **Baixar planilha**: CSV (separado por ponto e vírgula, abre no Excel) com a lista filtrada, incluindo curso e habilitação da IC e o
+  número de cursos de extensão ministrados e concluídos.
 - A busca também procura no curso e na habilitação.
 - Botões **Logar como** (entra como o aluno, para ver e ajudar a configurar a página) e **Bloquear** em cada aluno.
 

@@ -1,4 +1,4 @@
-{{-- Nuvens de palavras-chave e de coautores. Recebe $nuvens (perfil['nuvens'] do Lattes, de App\Support\LattesNuvens). --}}
+{{-- Nuvens de palavras-chave e de coautores. Recebe $nuvens (perfil['nuvens'] do Lattes, de App\Support\LattesNuvens) e $fechado. --}}
 @php
   $links = App\Support\LattesNuvens::links($nuvens['coautores'] ?? []);
   // tamanho pela raiz da frequência, para os pequenos não sumirem perto do maior. A ordem mistura grandes e pequenos,
@@ -36,8 +36,7 @@
   .lattes .nuvem a { color: inherit; }
   .lattes .nuvem a:hover, .lattes .nuvem a:focus { text-decoration: underline; text-decoration-color: var(--destaque); text-decoration-thickness: 2px; }
 </style>
-<section id="temas-e-coautorias">
-  <h2>Temas e coautorias</h2>
+<x-bloco id="temas-e-coautorias" titulo="Temas e coautorias" :fechado="$fechado ?? false">
   <div class="nuvens">
     @if ($palavras)
       <figure>
@@ -73,4 +72,4 @@
       </figure>
     @endif
   </div>
-</section>
+</x-bloco>

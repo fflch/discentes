@@ -81,8 +81,29 @@ Código: `App\Services\ReplicadoLattes`, `App\Console\Commands\SyncLattes` e `Ap
 
 Em 12/2026, 1.039 dos 2.456 alunos de pós da FFLCH (42%) tinham Lattes no replicado.
 
+## `extensao:sync` (04:30)
+
+Código: `App\Services\ReplicadoExtensao`, `App\Console\Commands\SyncExtensao` e `App\Models\Extensao` (tabela `extensoes`).
+Os mesmos alunos do `lattes:sync`: todos com vínculo e quem perdeu o vínculo mas tem site. O replicado da unidade só traz os cursos da FFLCH.
+
+- **Ministrados** (a mesma regra do sistema dos docentes): edições oferecidas (`EDICAOCURSOCEU.staedi` em `APR`, `HMG`, `PCE`, `PCA`,
+  `PCD`, `PCR`, `INV`; ficam de fora as solicitadas, reprovadas e canceladas) que já começaram, em que o aluno é ministrante
+  (`OFERECIMENTOATIVIDADECEU` + `MINISTRANTECEU`) ou coordena (`RESPONSAVELEDICAOCEU`, papéis 1 e 2). As que ainda não terminaram
+  (`EDICAOCURSOOFECEU.dtafimofeedi`), aprovadas ou homologadas, vão para "Ministrando agora"; as outras, para "Cursos que ministrou".
+  Uma consulta só, da unidade inteira (cerca de 10 mil linhas, 5 s), separada aqui por aluno.
+- **Concluídos**: matrículas encerradas com aprovação (`MATRICULACURSOCEU.stamtrcurceu = 'ENC'` e `rstmtrcur = 'APR'`). Reprovados
+  (`REP`), desistentes (`DES`), transferidos (`TRF`), pendentes (`PEN`), cursos cancelados (`CAN`) e ouvintes (`OUV`) ficam de fora,
+  assim como as matrículas em andamento. As datas são as do certificado (`dtainiprj`/`dtafimprj`) ou, sem elas, as do oferecimento.
+  A consulta com os nomes dos cursos é lenta por pessoa: antes ela pega quem tem alguma aprovação (`SELECT DISTINCT codpes`, 3 s)
+  e só busca os detalhes desses alunos, em lotes de 100.
+- Cada aluno com algum curso ganha uma linha em `extensoes` (listas em JSON e os totais `total_ministrados` e `total_concluidos`,
+  usados no filtro do admin). Quem não tem mais nenhum perde a linha.
+- Se a consulta de ministrantes ou a de aprovados vier vazia (o replicado pode ter falhado), nada é alterado.
+
+Em 12/2026, dos 2.456 alunos de pós da FFLCH, 416 tinham ministrado curso de extensão e 1.067 tinham concluído algum com aprovação.
+As consultas levaram cerca de 20 segundos.
+
 ## Páginas automáticas que ficaram de fora
 
-Orientações, disciplinas, cursos de extensão e pós-graduação (credenciamento de orientador) são de docentes. As consultas
-(`ReplicadoAtividades`) e as páginas foram removidas. A estrutura de páginas automáticas (`App\Support\PaginasProntas`) continua, para
-acrescentar outras no futuro.
+Orientações, disciplinas e pós-graduação (credenciamento de orientador) são de docentes. As consultas (`ReplicadoAtividades`) e as
+páginas foram removidas; a de cursos de extensão voltou em 12/2026, com as regras de aluno descritas acima.

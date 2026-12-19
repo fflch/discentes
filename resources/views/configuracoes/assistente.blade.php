@@ -71,7 +71,7 @@
 
     @case ('prontas')
       <h1>Quais páginas automáticas você quer no menu?</h1>
-      <p class="explica">O conteúdo vem do seu currículo Lattes e é atualizado sozinho todos os dias. As que você não marcar ficam fora do menu,
+      <p class="explica">O conteúdo vem do seu currículo Lattes e dos sistemas da USP e é atualizado sozinho todos os dias. As que você não marcar ficam fora do menu,
         mas continuam abrindo pelo endereço, se você quiser divulgá-lo. A posição no menu e os blocos laterais vêm nos próximos passos.</p>
       <form method="post" action="{{ route('configuracoes.prontas') }}">
         @csrf @method('put')
@@ -84,6 +84,13 @@
         </fieldset>
         <button class="btn btn-primary">Salvar e continuar</button>
       </form>
+      @break
+
+    @case ('conteudo')
+      <h1>O que cada página automática mostra?</h1>
+      <p class="explica">Por padrão, cada página mostra tudo o que vem do seu Lattes e dos sistemas da USP. Se não quiser algum bloco, como os projetos no Lattes,
+        é só desmarcar. Também dá para mudar a ordem e deixar blocos fechados, só com o título. Pode deixar como está e voltar aqui quando quiser.</p>
+      @include('configuracoes.secoes-prontas', ['passo' => $proximo])
       @break
 
     @case ('paginas')

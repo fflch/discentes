@@ -148,6 +148,34 @@ class ConfiguracaoController extends Controller
     }
 
     /** Lado e ordem dos blocos. Páginas próprias ficam em paginas.lateral/ordem; as automáticas, em sites.blocos_prontos. */
+    /**
+     * O que cada página automática mostra, em que ordem e o que vem fechado (sites.secoes_prontas). Só mexe nas páginas que vieram no formulário;
+     * uma página que voltou ao padrão sai da lista, para acompanhar os blocos que o sistema ganhar depois.
+     */
+    public function secoes(Request $request)
+    {
+        $dados = $request->validate([
+            'secoes' => 'array',
+            'secoes.*.ordem' => 'array|max:50',
+            'secoes.*.ordem.*' => 'string|max:50',
+            'secoes.*.mostrar' => 'array|max:50',
+            'secoes.*.mostrar.*' => 'string|max:50',
+            'secoes.*.estado' => 'array|max:50',
+            'secoes.*.estado.*' => 'in:aberto,fechado',
+        ]);
+        $site = $request->user()->site();
+        $escolhas = $site->secoes_prontas ?? [];
+        foreach ($dados['secoes'] ?? [] as $tipo => $escolha) {
+            if (isset(PaginasProntas::TODAS[$tipo]) && ($escolha['ordem'] ?? [])) {
+                $fechar = array_keys(array_filter($escolha['estado'] ?? [], fn ($e) => $e === 'fechado'));
+                $escolhas[$tipo] = PaginasProntas::escolha($tipo, $escolha['ordem'], $escolha['mostrar'] ?? [], array_map('strval', $fechar));
+            }
+        }
+        $site->update(['secoes_prontas' => array_filter($escolhas) ?: null]);
+
+        return $this->voltar('O conteúdo das páginas automáticas foi salvo.');
+    }
+
     private function gravarBlocos(Site $site, array $blocos): void
     {
         $paginas = $site->paginas()->pluck('id')->all();

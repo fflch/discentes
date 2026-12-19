@@ -35,6 +35,10 @@ class SiteController extends Controller
             return view('site.'.$pronta, [
                 'topo' => $topo,
                 'lattes' => $site->aluno?->lattes,
+                'extensao' => $site->aluno?->extensao,
+                // blocos que a pessoa quer na página, na ordem dela, e os que vêm fechados
+                'secoes' => $site->secoes($pronta),
+                'fechadas' => $site->fechadas($pronta),
                 // o Lattes já mostra a foto em todo caso, no próprio cabeçalho
                 'retrato' => $pronta === $inicial && $pronta !== 'lattes' ? $site->foto : null,
             ] + $this->comum($site, $pronta, $prontas));

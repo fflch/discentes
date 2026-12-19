@@ -41,6 +41,7 @@ Route::middleware(['auth', 'can:configurar-site'])->prefix('configuracoes')->gro
     Route::get('/passo-a-passo/{passo?}', [AssistenteController::class, 'show'])->name('assistente');
     Route::put('/ter-pagina', [ConfiguracaoController::class, 'terPagina'])->name('configuracoes.ter-pagina');
     Route::put('/paginas-prontas', [AssistenteController::class, 'prontas'])->name('configuracoes.prontas');
+    Route::put('/paginas-prontas/conteudo', [ConfiguracaoController::class, 'secoes'])->name('configuracoes.secoes');
     Route::put('/endereco', [ConfiguracaoController::class, 'endereco'])->name('configuracoes.endereco');
     Route::put('/cores', [ConfiguracaoController::class, 'cores'])->name('configuracoes.cores');
     Route::put('/foto', [FotoController::class, 'update'])->name('configuracoes.foto');

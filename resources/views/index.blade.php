@@ -54,6 +54,14 @@
   .discentes .vazio { padding: 2.5rem; text-align: center; border: 2px dashed var(--linha); border-radius: 1rem; color: var(--suave); }
   .discentes [hidden] { display: none !important; }
 
+  /* números: discentes com vínculo ativo e quantos têm página */
+  .discentes .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 0 0 2.5rem; padding: 0; }
+  .discentes .numeros div { padding: 1.1rem 1.25rem; border-radius: .9rem; background: var(--fundo); }
+  .discentes .numeros dt { order: 2; font-weight: 400; color: var(--suave); font-size: .95rem; }
+  .discentes .numeros div { display: flex; flex-direction: column; }
+  .discentes .numeros dd { order: 1; margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--cor); font-variant-numeric: tabular-nums; }
+  .discentes .numeros small { order: 3; margin-top: .35rem; color: var(--cor); font-size: .9rem; font-weight: 600; }
+
   @media (max-width: 991px) {
     .discentes .abertura { grid-template-columns: minmax(0, 1fr); padding: 1.75rem 1.25rem; gap: 1.5rem; }
     .discentes h1 { font-size: 1.8rem; }
@@ -113,6 +121,29 @@
       <small>É preciso ter o vínculo ativo. Ao terminar o curso ou a IC, a página continua no ar, na lista de ex-discentes, mas não pode mais ser alterada.</small>
     </aside>
   </div>
+
+  @php
+    $n = fn ($v) => number_format($v, 0, ',', '.');
+    $comPagina = fn ($v) => $v === 1 ? '1 com página' : $n($v).' com página';
+  @endphp
+  {{-- só discentes com vínculo ativo: quem conclui o curso ou a IC sai destes números --}}
+  <dl class="numeros" aria-label="Discentes com vínculo ativo">
+    <div>
+      <dt>discentes de pós-graduação</dt>
+      <dd>{{ $n($numeros['pos']['discentes']) }}</dd>
+      <small>{{ $comPagina($numeros['pos']['paginas']) }}</small>
+    </div>
+    <div>
+      <dt>discentes de iniciação científica</dt>
+      <dd>{{ $n($numeros['ic']['discentes']) }}</dd>
+      <small>{{ $comPagina($numeros['ic']['paginas']) }}</small>
+    </div>
+    <div>
+      <dt>páginas publicadas</dt>
+      <dd>{{ $n($total) }}</dd>
+      <small>{{ $n($numeros['pos']['paginas']) }} de pós · {{ $n($numeros['ic']['paginas']) }} de IC</small>
+    </div>
+  </dl>
   @endif
 
   <div class="topo-lista">

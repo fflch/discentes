@@ -22,7 +22,7 @@
     <div><strong>{{ number_format($totais->sum(), 0, ',', '.') }}</strong><span>com vínculo ativo</span></div>
     <div><strong>{{ number_format($totais[App\Models\Aluno::POS] ?? 0, 0, ',', '.') }}</strong><span>de pós-graduação</span></div>
     <div><strong>{{ number_format($totais[App\Models\Aluno::IC] ?? 0, 0, ',', '.') }}</strong><span>de iniciação científica</span></div>
-    <div><strong>{{ number_format($alunos->where('site_exists', true)->count(), 0, ',', '.') }}</strong><span>{{ $categoria || $soLattes ? 'desta lista' : '' }} já entraram e têm site</span></div>
+    <div><strong>{{ number_format($alunos->where('site_exists', true)->count(), 0, ',', '.') }}</strong><span>{{ $categoria || $soLattes || $extensao ? 'desta lista' : '' }} já entraram e têm site</span></div>
   </div>
   @php
     $porcento = fn ($parte, $todo) => $todo ? number_format(100 * $parte / $todo, 0, ',', '.').'%' : '0%';
@@ -34,19 +34,31 @@
     · pós-graduação {{ $porcento($comLattes[App\Models\Aluno::POS] ?? 0, $totais[App\Models\Aluno::POS] ?? 0) }}
     · iniciação científica {{ $porcento($comLattes[App\Models\Aluno::IC] ?? 0, $totais[App\Models\Aluno::IC] ?? 0) }}
   </p>
+  <p class="lattes-resumo">
+    <i class="fas fa-chalkboard-teacher" aria-hidden="true"></i>
+    <strong>Cursos de cultura e extensão da FFLCH:</strong>
+    {{ number_format((int) $comExtensao?->ministrou, 0, ',', '.') }} ministraram ({{ $porcento((int) $comExtensao?->ministrou, $totais->sum()) }})
+    · {{ number_format((int) $comExtensao?->concluiu, 0, ',', '.') }} concluíram algum com aprovação ({{ $porcento((int) $comExtensao?->concluiu, $totais->sum()) }})
+  </p>
+  {{-- cada filtro muda só o que é dele e mantém os outros --}}
+  @php $url = fn (array $mudar) => route('admin.alunos', array_filter(array_merge(['categoria' => $categoria, 'lattes' => $soLattes, 'extensao' => $extensao], $mudar))); @endphp
 
   <div class="ferramentas">
     <div class="btn-group filtro" role="group" aria-label="Categoria">
-      <a class="btn btn-sm {{ ! $categoria ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.alunos', array_filter(['lattes' => $soLattes])) }}">Todos</a>
+      <a class="btn btn-sm {{ ! $categoria ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ $url(['categoria' => null]) }}">Todos</a>
       @foreach (App\Models\Aluno::CATEGORIAS as $chave => $nome)
-        <a class="btn btn-sm {{ $categoria === $chave ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.alunos', array_filter(['categoria' => $chave, 'lattes' => $soLattes])) }}">{{ $nome }}</a>
+        <a class="btn btn-sm {{ $categoria === $chave ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ $url(['categoria' => $chave]) }}">{{ $nome }}</a>
       @endforeach
     </div>
-    <a class="btn btn-sm {{ $soLattes ? 'btn-primary' : 'btn-outline-primary' }} filtro-lattes" href="{{ route('admin.alunos', array_filter(['categoria' => $categoria, 'lattes' => ! $soLattes])) }}">
+    <a class="btn btn-sm {{ $soLattes ? 'btn-primary' : 'btn-outline-primary' }} filtro-lattes" href="{{ $url(['lattes' => ! $soLattes]) }}">
       <i class="fas {{ $soLattes ? 'fa-check-square' : 'fa-square' }}"></i> Só com Lattes</a>
+    @foreach (App\Http\Controllers\AdminController::FILTROS_EXTENSAO as $chave => $nome)
+      <a class="btn btn-sm {{ $extensao === $chave ? 'btn-primary' : 'btn-outline-primary' }} filtro-lattes" href="{{ $url(['extensao' => $extensao === $chave ? null : $chave]) }}">
+        <i class="fas {{ $extensao === $chave ? 'fa-check-square' : 'fa-square' }}"></i> {{ $nome }}</a>
+    @endforeach
     <input type="search" class="form-control" id="busca-admin" placeholder="Buscar por nome, número USP, e-mail, programa ou curso" aria-label="Buscar">
     <span class="text-muted"><span id="contador-admin">{{ $alunos->count() }}</span> alunos</span>
-    <a class="btn btn-sm btn-outline-secondary ml-auto" href="{{ route('admin.alunos', array_filter(['categoria' => $categoria, 'lattes' => $soLattes, 'csv' => 1])) }}"><i class="fas fa-file-csv"></i> Baixar planilha</a>
+    <a class="btn btn-sm btn-outline-secondary ml-auto" href="{{ $url(['csv' => 1]) }}"><i class="fas fa-file-csv"></i> Baixar planilha</a>
   </div>
 
   @if ($alunos->isEmpty())
@@ -54,7 +66,7 @@
   @else
     <div class="table-responsive-md">
       <table class="table table-hover admin-lista">
-        <thead><tr><th>Número USP</th><th>Nome</th><th>E-mail</th><th>Categoria</th><th>Nível / programa ou curso / projeto</th><th>Início do vínculo</th><th>Lattes</th><th>Site</th><th></th></tr></thead>
+        <thead><tr><th>Número USP</th><th>Nome</th><th>E-mail</th><th>Categoria</th><th>Nível / programa ou curso / projeto</th><th>Início do vínculo</th><th>Lattes</th><th>Extensão</th><th>Site</th><th></th></tr></thead>
         <tbody>
           @foreach ($alunos as $aluno)
             <tr>
@@ -77,6 +89,17 @@
                 @else
                   <span class="text-muted">Não</span>
                 @endif
+              </td>
+              <td data-nome="Extensão" data-ordem="{{ sprintf('%05d%05d', $aluno->extensao->total_ministrados ?? 0, $aluno->extensao->total_concluidos ?? 0) }}">
+                @if ($aluno->extensao?->total_ministrados)
+                  <span class="text-nowrap"><i class="fas fa-chalkboard-teacher text-success"></i> Ministrou {{ $aluno->extensao->total_ministrados }}</span>
+                @endif
+                @if ($aluno->extensao?->total_concluidos)
+                  <small class="d-block text-muted text-nowrap">concluiu {{ $aluno->extensao->total_concluidos }}</small>
+                @endif
+                @unless ($aluno->extensao)
+                  <span class="text-muted">Não</span>
+                @endunless
               </td>
               <td data-nome="Site">
                 @if ($aluno->site_exists)

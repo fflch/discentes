@@ -1,4 +1,4 @@
-{{-- Colunas por ano, todas com o mesmo período. Recebe $series (App\Support\LattesSeries). --}}
+{{-- Colunas por ano, todas com o mesmo período. Recebe $series (App\Support\LattesSeries) e $fechado (só o título, até o visitante abrir). --}}
 @php
   $total = $series['fim'] - $series['inicio'] + 1;
   $passo = $total > 25 ? 10 : 5;
@@ -26,8 +26,7 @@
   .lattes .tabela th:first-child { text-align: left; }
   @media print { .lattes .colunas i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
-<section id="ao-longo-dos-anos">
-  <h2>Ao longo dos anos</h2>
+<x-bloco id="ao-longo-dos-anos" titulo="Ao longo dos anos" :fechado="$fechado ?? false">
   <div class="graficos">
     @foreach ($series['graficos'] as $titulo => $g)
       <figure class="grafico">
@@ -74,7 +73,7 @@
       </table>
     </div>
   </details>
-</section>
+</x-bloco>
 <script>
   // passar o mouse (ou tocar) em um ano mostra esse ano em todos os gráficos
   (() => {

@@ -16,7 +16,7 @@ class Site extends Model
 
     protected function casts(): array
     {
-        return ['sem_pagina' => 'boolean', 'blocos_prontos' => 'array', 'desativado_em' => 'datetime'];
+        return ['sem_pagina' => 'boolean', 'blocos_prontos' => 'array', 'secoes_prontas' => 'array', 'desativado_em' => 'datetime'];
     }
 
     /** O site já nasce com as páginas prontas no menu (só aparecem quando há dados, como o Lattes) */
@@ -37,7 +37,7 @@ class Site extends Model
 
     /**
      * Sites que aparecem na home: de alunos (com ou sem vínculo), no ar, com endereço
-     * e com algo para mostrar: uma página criada ou o Lattes.
+     * e com algo para mostrar: uma página criada, o Lattes ou cursos de extensão.
      */
     public function scopeListados(Builder $query): void
     {
@@ -45,7 +45,7 @@ class Site extends Model
             ->whereNull('desativado_em')
             ->whereHas('aluno', fn ($q) => $q->whereNull('bloqueado_em'))
             ->whereHas('enderecos')
-            ->where(fn ($q) => $q->whereHas('paginas')->orWhereHas('aluno.lattes'));
+            ->where(fn ($q) => $q->whereHas('paginas')->orWhereHas('aluno.lattes')->orWhereHas('aluno.extensao'));
     }
 
     public function enderecos(): HasMany
@@ -115,6 +115,18 @@ class Site extends Model
         }
 
         return isset($prontas[$this->pagina_inicial_pronta]) ? $this->pagina_inicial_pronta : (isset($prontas['lattes']) ? 'lattes' : null);
+    }
+
+    /** Blocos que uma página automática mostra, na ordem escolhida pela pessoa (PaginasProntas::secoes) */
+    public function secoes(string $tipo): array
+    {
+        return PaginasProntas::secoes($tipo, $this->secoes_prontas);
+    }
+
+    /** Blocos de uma página automática que vêm fechados, só com o título (PaginasProntas::fechadas) */
+    public function fechadas(string $tipo): array
+    {
+        return PaginasProntas::fechadas($tipo, $this->secoes_prontas);
     }
 
     public function imagens(): HasMany

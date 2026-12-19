@@ -12,7 +12,8 @@
 | Cota de disco | `App\Support\Cota` e `config/discentes.php` |
 | Moderação e e-mails | `App\Support\Moderacao`, `App\Mail\AvisoModeracao`, `resources/views/emails/moderacao.blade.php` |
 | Telas do admin | `App\Http\Controllers\AdminController`, `resources/views/admin/` |
-| Páginas automáticas (só o Lattes) | `App\Support\PaginasProntas` |
+| Páginas automáticas (Lattes e cursos de extensão), seus blocos, ordem e o que vem fechado | `App\Support\PaginasProntas`, `sites.secoes_prontas`, `resources/views/components/bloco.blade.php` |
+| Cursos de extensão do replicado | `App\Services\ReplicadoExtensao`, `App\Console\Commands\SyncExtensao` |
 | Vínculo no alto da tela | `resources/views/layout.blade.php` |
 
 ## Banco
@@ -22,6 +23,8 @@
 - `sites`: um por número USP, criado no primeiro acesso às configurações. `desativado_em/_motivo/_por` para a moderação.
 - `imagens` e `arquivos`: com `tamanho` em bytes, para a cota.
 - `lattes`: ligado a `alunos.id`.
+- `extensoes`: ligado a `alunos.id`; só para quem ministrou ou concluiu algum curso de extensão.
+- `sites.secoes_prontas`: o que cada página automática mostra, em que ordem e o que vem fechado (null = tudo aberto, na ordem padrão).
 - `paginas`, `versoes`, `enderecos`, `menu_itens`: iguais aos do docentes.
 
 ## Testes
@@ -30,4 +33,5 @@
 
 Usam SQLite em memória (`phpunit.xml`) e simulam o replicado e o envio de e-mails. Além dos herdados do docentes (editor, menu, Lattes),
 `AlunosTest` cobre a sincronização, a perda e a volta do vínculo, a mensagem de acesso negado, a página inicial, as telas do admin e a cota;
-`ModeracaoTest` cobre a desativação, o bloqueio, os e-mails e o sumiço de imagens e arquivos.
+`ModeracaoTest` cobre a desativação, o bloqueio, os e-mails e o sumiço de imagens e arquivos; `ExtensaoTest`, a sincronização dos cursos
+de extensão, a página e o filtro do admin; `SecoesProntasTest`, a escolha dos blocos das páginas automáticas.

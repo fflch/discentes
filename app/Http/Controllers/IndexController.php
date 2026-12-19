@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Aluno;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -16,9 +17,18 @@ class IndexController extends Controller
     {
         $sites = $this->sites(comVinculo: true);
 
+        // números da abertura: só quem tem vínculo ativo; quem vira ex-discente sai das contas.
+        // As páginas por categoria são as mesmas da lista abaixo, então a soma bate com o total dela.
+        $porCategoria = Aluno::comVinculo()->selectRaw('categoria, count(*) as total')->groupBy('categoria')->pluck('total', 'categoria');
+        $paginas = $sites->countBy(fn ($s) => $s->aluno->categoria);
+
         return view('index', [
             'total' => $sites->count(),
             'letras' => $this->porInicial($sites),
+            'numeros' => collect(array_keys(Aluno::CATEGORIAS))->mapWithKeys(fn ($c) => [$c => [
+                'discentes' => (int) ($porCategoria[$c] ?? 0),
+                'paginas' => (int) ($paginas[$c] ?? 0),
+            ]]),
             'exDiscentes' => Site::listados()->whereHas('aluno', fn ($q) => $q->semVinculo())->count(),
         ]);
     }
@@ -40,7 +50,7 @@ class IndexController extends Controller
     {
         return Site::listados()
             ->whereHas('aluno', fn ($q) => $comVinculo ? $q->comVinculo() : $q->semVinculo())
-            ->with(['endereco', 'foto'])->orderBy('nome')->get();
+            ->with(['endereco', 'foto', 'aluno'])->orderBy('nome')->get();
     }
 
     private function porInicial(Collection $sites)
