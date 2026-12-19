@@ -1,13 +1,28 @@
 @extends('layout')
 
-@section('title', $pagina->exists ? 'Editar página' : 'Nova página')
+@php
+  // páginas em outro idioma: o mesmo formulário, em português, com o idioma no título e no endereço
+  $idioma = $pagina->idioma ?? 'pt';
+  $emOutro = $idioma !== 'pt' ? ' em '.App\Support\Idiomas::TODOS[$idioma]['pt'] : '';
+  $voltarPara = match (true) {
+      $emOutro !== '' => route('idiomas.assistente', [$idioma, 'paginas']),
+      request('passo') === 'paginas' => route('assistente', 'paginas'),
+      default => route('configuracoes').'#aba-paginas',
+  };
+@endphp
+
+@section('title', ($pagina->exists ? 'Editar página' : 'Nova página').$emOutro)
 
 @section('content')
-<h1 class="h3">{{ $pagina->exists ? 'Editar página' : 'Nova página' }}</h1>
+<h1 class="h3">{{ $pagina->exists ? 'Editar página' : 'Nova página' }}{{ $emOutro }}</h1>
+@if ($emOutro)
+  <p class="text-muted">Escreva o título e o texto em {{ App\Support\Idiomas::TODOS[$idioma]['pt'] }}: é assim que a página aparece para quem visita essa versão do seu site.</p>
+@endif
 <form method="post" action="{{ $pagina->exists ? route('paginas.update', $pagina) : route('paginas.store') }}">
   @csrf
   @if ($pagina->exists) @method('put') @endif
   @if (request('passo') === 'paginas') <input type="hidden" name="passo" value="paginas"> @else <input type="hidden" name="aba" value="paginas"> @endif
+  @if ($emOutro) <input type="hidden" name="idioma" value="{{ $idioma }}"> @endif
   <div class="form-group">
     <label for="titulo">Título</label>
     <input type="text" class="form-control" id="titulo" name="titulo" value="{{ old('titulo', $pagina->titulo) }}" maxlength="150" required>
@@ -15,7 +30,7 @@
   @php
     // a página fica dentro do endereço do site da pessoa: o que ela divulga (link alternativo ou o do e-mail)
     $enderecoSite = auth()->user()->site()?->endereco;
-    $base = $enderecoSite ? route('site', $enderecoSite->slug).'/' : url('/').'/';
+    $base = ($enderecoSite ? route('site', $enderecoSite->slug) : url('/')).($emOutro ? '/'.$idioma : '').'/';
   @endphp
   <div class="form-group">
     <label for="slug">Endereço da página</label>
@@ -25,7 +40,7 @@
       <input type="text" id="slug" name="slug" value="{{ old('slug', $pagina->slug) }}" maxlength="100"
         aria-describedby="slug-ajuda slug-completo" placeholder="minha-pagina" autocomplete="off" spellcheck="false">
     </div>
-    <small class="text-muted d-block mt-1" id="slug-ajuda">É uma página dentro do seu site. Deixe em branco para usar o título.</small>
+    <small class="text-muted d-block mt-1" id="slug-ajuda">É uma página dentro do seu site{{ $emOutro ? ', na versão em '.App\Support\Idiomas::TODOS[$idioma]['pt'] : '' }}. {{ in_array($idioma, App\Support\Idiomas::SEM_LATINAS, true) ? 'Escreva com letras sem acento, números e hífen (por exemplo, research): o título não serve, por não ter letras latinas.' : 'Deixe em branco para usar o título.' }}</small>
     <small class="d-block" id="slug-completo" aria-live="polite"></small>
   </div>
   <style>
@@ -68,9 +83,9 @@
         <option value="{{ $lado }}" @selected(old('lateral', $pagina->lateral) === $lado)>{{ $nome }}</option>
       @endforeach
     </select>
-    <small class="text-muted">O conteúdo aparece ao lado do texto em todo o seu site. Bom para textos curtos, como contato e horários.</small>
+    <small class="text-muted">O conteúdo aparece ao lado do texto em todo o seu site{{ $emOutro ? ' em '.App\Support\Idiomas::TODOS[$idioma]['pt'] : '' }}. Bom para textos curtos, como contato e horários.</small>
   </div>
   <button class="btn btn-primary">Salvar</button>
-  <a class="btn btn-link" href="{{ request('passo') === 'paginas' ? route('assistente', 'paginas') : route('configuracoes').'#aba-paginas' }}">Cancelar</a>
+  <a class="btn btn-link" href="{{ $voltarPara }}">Cancelar</a>
 </form>
 @endsection

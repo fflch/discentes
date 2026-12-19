@@ -6,6 +6,7 @@ use App\Models\Aluno;
 use App\Models\Extensao;
 use App\Models\Site;
 use App\Support\Cota;
+use App\Support\Idiomas;
 use App\Support\Moderacao;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -94,6 +95,21 @@ class AdminController extends Controller
         return view('admin.sites', ['sites' => $sites, 'todos' => $todos, 'vinculo' => $vinculo]);
     }
 
+    /** Sites com páginas em outros idiomas, com as páginas agrupadas por idioma; quem mexeu por último vem primeiro */
+    public function idiomas()
+    {
+        $outros = fn ($q) => $q->where('idioma', '!=', Idiomas::PADRAO);
+        $sites = Site::whereHas('aluno')->whereHas('todasAsPaginas', $outros)
+            ->with(['aluno', 'endereco', 'foto',
+                // a data vem das versões: salvar o menu também muda o updated_at das páginas
+                'todasAsPaginas' => fn ($q) => $outros($q->withMax('versoes', 'created_at')->orderBy('idioma')->orderBy('ordem')->orderBy('id'))])
+            ->get()
+            ->each(fn ($s) => $s->alterado_em = $s->todasAsPaginas->max('versoes_max_created_at') ?? $s->created_at)
+            ->sortByDesc('alterado_em');
+
+        return view('admin.idiomas', ['sites' => $sites]);
+    }
+
     /** Espaço em disco: o total e o de cada site, do maior para o menor */
     public function disco()
     {
@@ -140,10 +156,10 @@ class AdminController extends Controller
         return redirect()->route('admin.moderacao')->with('alert-success', "Site de {$site->nome} desativado.".$this->sobreEmail($enviado));
     }
 
-    /** Confirmação: mostra o dono, o vínculo e tudo o que será apagado */
+    /** Confirmação: mostra o dono, o vínculo e tudo o que será apagado, em todos os idiomas */
     public function apagarForm(Site $site)
     {
-        $site->load(['aluno', 'paginas', 'enderecos'])->loadCount(['imagens', 'arquivos']);
+        $site->load(['aluno', 'enderecos', 'todasAsPaginas' => fn ($q) => $q->orderByRaw("idioma <> 'pt'")->orderBy('idioma')->orderBy('ordem')->orderBy('id')])->loadCount(['imagens', 'arquivos']);
 
         return view('admin.apagar', ['site' => $site, 'usado' => Cota::usado($site)]);
     }
@@ -217,11 +233,12 @@ class AdminController extends Controller
         return $consulta
             ->with(['aluno', 'endereco', 'foto',
                 // a data vem das versões: salvar o menu também muda o updated_at das páginas
-                'paginas' => fn ($q) => $q->withMax('versoes', 'created_at')])
+                // páginas de todos os idiomas: as em português primeiro
+                'todasAsPaginas' => fn ($q) => $q->withMax('versoes', 'created_at')->orderByRaw("idioma <> 'pt'")->orderBy('idioma')->orderBy('ordem')->orderBy('id')])
             ->withSum('imagens', 'tamanho')->withSum('arquivos', 'tamanho')
             ->get()
             ->each(function ($s) {
-                $s->alterado_em = $s->paginas->max('versoes_max_created_at') ?? $s->created_at;
+                $s->alterado_em = $s->todasAsPaginas->max('versoes_max_created_at') ?? $s->created_at;
                 $s->usado = (int) $s->imagens_sum_tamanho + (int) $s->arquivos_sum_tamanho;
             })
             ->sortByDesc('alterado_em');

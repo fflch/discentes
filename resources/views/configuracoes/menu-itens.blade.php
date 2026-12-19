@@ -50,11 +50,14 @@
 @php
   $grupos = [
       'Suas páginas' => $paginas->sortBy('titulo', SORT_NATURAL | SORT_FLAG_CASE)->mapWithKeys(fn ($p) => ['pagina:'.$p->id => ['titulo' => $p->titulo, 'motivo' => null]]),
-      'Páginas automáticas' => collect(App\Support\PaginasProntas::TODAS)->mapWithKeys(fn ($p, $tipo) => [$tipo => [
+  ];
+  // nos outros idiomas não há páginas automáticas
+  if (($idioma ?? 'pt') === 'pt') {
+      $grupos['Páginas automáticas'] = collect(App\Support\PaginasProntas::TODAS)->mapWithKeys(fn ($p, $tipo) => [$tipo => [
           'titulo' => $p['titulo'],
           'motivo' => isset($prontas[$tipo]) ? null : 'ainda sem dados',
-      ]]),
-  ];
+      ]]);
+  }
 @endphp
 <div class="acrescentar-menu" id="acrescentar">
   <h3 class="h6 mb-2">Acrescentar ao menu</h3>
@@ -71,7 +74,7 @@
             </button>
           @endif
         @empty
-          <span class="text-muted small">Nenhuma ainda. <a href="{{ route('paginas.create') }}">Criar uma página</a></span>
+          <span class="text-muted small">Nenhuma ainda. <a href="{{ route('paginas.create', ($idioma ?? 'pt') === 'pt' ? [] : ['idioma' => $idioma, 'passo' => 'paginas']) }}">Criar uma página</a></span>
         @endforelse
       </div>
     </div>

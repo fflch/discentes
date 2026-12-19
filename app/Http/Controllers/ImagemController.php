@@ -47,7 +47,7 @@ class ImagemController extends Controller
         $site = $request->user()->site();
         $imagem = $site->imagens()->findOrFail($id);
         $url = route('imagens.show', $imagem, false);
-        if ($imagem->id === $site->foto_id || $site->paginas()->where('conteudo', 'like', '%'.$url.'%')->exists()) {
+        if ($imagem->id === $site->foto_id || $site->todasAsPaginas()->where('conteudo', 'like', '%'.$url.'%')->exists()) {
             return $this->voltar($imagem->id === $site->foto_id ? 'Esta imagem é a sua foto.' : 'Esta imagem está em uma página. Tire-a do texto antes de apagar.', 'warning');
         }
         Storage::delete($imagem->caminho);

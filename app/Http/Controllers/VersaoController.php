@@ -33,6 +33,6 @@ class VersaoController extends Controller
 
     private function pagina(Request $request, int $id): Pagina
     {
-        return $request->user()->site()->paginas()->findOrFail($id);
+        return $request->user()->site()->todasAsPaginas()->findOrFail($id);
     }
 }

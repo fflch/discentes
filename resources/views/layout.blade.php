@@ -12,7 +12,12 @@
 @auth
   @can('configurar-site')
     {{-- em todas as telas: o vínculo atual e o passo a passo, que pode ser refeito a qualquer momento --}}
-    @php $alunoLogado = auth()->user()->aluno(); @endphp
+    @php
+      $alunoLogado = auth()->user()->aluno();
+      // os botões do site são só de aluno com vínculo; o admin entra para administrar (e pode "logar como" um aluno).
+      // site() cria o site de quem ainda não tem: não pode ser chamado para o admin
+      $meuSite = Gate::allows('ter-pagina') ? auth()->user()->site() : null;
+    @endphp
     <div class="d-flex flex-wrap align-items-center justify-content-end mb-3" style="gap: .5rem">
       @if ($alunoLogado)
         <span class="vinculo-atual" title="Vínculo atual na USP">
@@ -24,14 +29,19 @@
       @elsecan('admin')
         <span class="vinculo-atual"><i class="fas fa-user-shield" aria-hidden="true"></i> <strong>Administrador</strong></span>
       @endif
-      {{-- não aparece se a pessoa desativou a página ou se o site ainda não tem endereço --}}
-      @if ($meuEndereco = auth()->user()->site()->enderecoPublico())
-        <a class="btn btn-outline-success font-weight-bold" href="{{ route('site', $meuEndereco->slug) }}"><i class="fas fa-user"></i> Acessar minha página</a>
+      @if ($meuSite)
+        {{-- não aparece se a pessoa desativou a página ou se o site ainda não tem endereço --}}
+        @if ($meuEndereco = $meuSite->enderecoPublico())
+          <a class="btn btn-outline-success font-weight-bold" href="{{ route('site', $meuEndereco->slug) }}"><i class="fas fa-user"></i> Acessar minha página</a>
+        @endif
+        {{-- quem desativou a página não tem o que traduzir --}}
+        @unless ($meuSite->sem_pagina)
+          <a class="btn btn-outline-success font-weight-bold" href="{{ route('configuracoes.idiomas') }}"><i class="fas fa-language"></i> Configurar em outros idiomas</a>
+        @endunless
+        <a class="btn btn-success font-weight-bold" href="{{ route('assistente') }}"><i class="fas fa-cog"></i> Configurar minha página</a>
       @endif
-      <a class="btn btn-success font-weight-bold" href="{{ route('assistente') }}"><i class="fas fa-cog"></i> Configurar minha página</a>
     </div>
-    @php $meuSite = auth()->user()->site(); @endphp
-    @if ($meuSite->desativado_em)
+    @if ($meuSite?->desativado_em)
       <div class="alert alert-danger">
         <strong>Seu site foi desativado pela administração</strong> em {{ $meuSite->desativado_em->format('d/m/Y') }} e está fora do ar,
         com as imagens e os arquivos. Nada foi apagado: você pode corrigir o conteúdo e depois pedir à administração que o reative.

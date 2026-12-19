@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MenuItem;
 use App\Models\Pagina;
 use App\Models\Site;
+use App\Support\Idiomas;
 use App\Support\PaginasProntas;
 use App\Support\Paleta;
 use App\Support\Slug;
@@ -89,6 +90,7 @@ class ConfiguracaoController extends Controller
     /**
      * Itens e subitens do menu, ordem das páginas, blocos laterais e qual página abre o site.
      * Cada aba manda só a parte dela: o que não veio no formulário fica como está.
+     * Com "idioma", mexe só nas páginas e no menu daquele idioma; páginas automáticas existem só em português.
      */
     public function menu(Request $request)
     {
@@ -107,23 +109,30 @@ class ConfiguracaoController extends Controller
             'blocos' => 'array|max:200',
             'blocos.*.alvo' => ['required', 'regex:/^(pagina:\d+|[a-z]+)$/'],
             'blocos.*.lado' => ['nullable', Rule::in(array_keys(Pagina::LATERAIS))],
+            // um idioma desligado não vira português: o menu em português seria trocado pelo do outro idioma
+            'idioma' => ['nullable', Rule::in($request->user()->site()->idiomasAtivos())],
         ], [
             'itens.*.titulo.required_if' => 'Dê um nome a cada título do menu.',
             'itens.*.titulo.max' => 'O nome de um item do menu pode ter no máximo 100 caracteres.',
         ]);
         $site = $request->user()->site();
+        $idioma = $dados['idioma'] ?? Idiomas::PADRAO;
 
-        DB::transaction(function () use ($dados, $site) {
+        DB::transaction(function () use ($dados, $site, $idioma) {
             foreach (array_values($dados['ordem'] ?? []) as $posicao => $id) {
-                $site->paginas()->whereKey($id)->update([
+                $site->paginas($idioma)->whereKey($id)->update([
                     'ordem' => $posicao + 1,
                     'lateral' => $dados['lateral'][$id] ?? null,
                 ]);
             }
             if (array_key_exists('blocos', $dados)) {
-                $this->gravarBlocos($site, $dados['blocos']);
+                $this->gravarBlocos($site, $dados['blocos'], $idioma);
             }
-            if (request()->has('pagina_inicial')) {
+            if (request()->has('pagina_inicial') && $idioma !== Idiomas::PADRAO) {
+                // nos outros idiomas, só páginas da pessoa; em branco, o site abre com o nome dela
+                $id = $site->paginas($idioma)->find(Str::after($dados['pagina_inicial'] ?? '', MenuItem::PAGINA.':') ?: 0)?->id;
+                $site->update(['paginas_iniciais' => array_filter([$idioma => $id] + ($site->paginas_iniciais ?? [])) ?: null]);
+            } elseif (request()->has('pagina_inicial')) {
                 // só o número: formulário aberto antes de as páginas prontas poderem ser a inicial
                 $inicial = Str::after($dados['pagina_inicial'] ?? '', MenuItem::PAGINA.':');
                 $site->update([
@@ -135,7 +144,7 @@ class ConfiguracaoController extends Controller
 
             // sem o campo, o formulário é de antes de o menu ter subitens: não mexe nele
             if ($dados['com_menu'] ?? false) {
-                $this->gravarMenu($site, $dados['itens'] ?? []);
+                $this->gravarMenu($site, $dados['itens'] ?? [], $idioma);
             }
         });
 
@@ -176,27 +185,29 @@ class ConfiguracaoController extends Controller
         return $this->voltar('O conteúdo das páginas automáticas foi salvo.');
     }
 
-    private function gravarBlocos(Site $site, array $blocos): void
+    private function gravarBlocos(Site $site, array $blocos, string $idioma): void
     {
-        $paginas = $site->paginas()->pluck('id')->all();
+        $paginas = $site->paginas($idioma)->pluck('id')->all();
         $prontas = [];
         foreach (array_values($blocos) as $posicao => $bloco) {
             [$tipo, $id] = explode(':', $bloco['alvo']) + [1 => null];
             $lado = $bloco['lado'] ?? null;
             if ($tipo === MenuItem::PAGINA && in_array((int) $id, $paginas, true)) {
-                $site->paginas()->whereKey($id)->update(['ordem' => $posicao + 1, 'lateral' => $lado]);
+                $site->paginas($idioma)->whereKey($id)->update(['ordem' => $posicao + 1, 'lateral' => $lado]);
             } elseif (isset(PaginasProntas::TODAS[$tipo]) && $lado) {
                 $prontas[] = ['tipo' => $tipo, 'lado' => $lado, 'ordem' => $posicao + 1];
             }
         }
-        $site->update(['blocos_prontos' => $prontas ?: null]);
+        if ($idioma === Idiomas::PADRAO) {
+            $site->update(['blocos_prontos' => $prontas ?: null]);
+        }
     }
 
     /** Refaz o menu na ordem recebida. Um subitem fica dentro do último item que veio antes dele. */
-    private function gravarMenu(Site $site, array $itens): void
+    private function gravarMenu(Site $site, array $itens, string $idioma): void
     {
-        $paginas = $site->paginas()->pluck('id')->all();
-        $site->menuItens()->delete();
+        $paginas = $site->paginas($idioma)->pluck('id')->all();
+        $site->menuItens($idioma)->delete();
         $pai = null;
         $usados = [];
         $ordem = 0;
@@ -206,7 +217,7 @@ class ConfiguracaoController extends Controller
             $valido = match ($tipo) {
                 MenuItem::PAGINA => in_array((int) $paginaId, $paginas, true),
                 MenuItem::GRUPO => true,
-                default => isset(PaginasProntas::TODAS[$tipo]),
+                default => $idioma === Idiomas::PADRAO && isset(PaginasProntas::TODAS[$tipo]),
             };
             // cada página aparece uma vez só
             if (! $valido || ($tipo !== MenuItem::GRUPO && in_array($item['alvo'], $usados, true))) {
@@ -215,7 +226,7 @@ class ConfiguracaoController extends Controller
             $usados[] = $item['alvo'];
 
             $subitem = $pai && ($item['subitem'] ?? false) && $tipo !== MenuItem::GRUPO;
-            $novo = $site->menuItens()->create([
+            $novo = $site->menuItens($idioma)->create([
                 'tipo' => $tipo,
                 'pagina_id' => $paginaId,
                 'titulo' => $item['titulo'] ?? null,

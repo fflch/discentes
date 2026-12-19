@@ -49,6 +49,7 @@
   <form method="post" action="{{ route('configuracoes.menu') }}" id="form-blocos">
     @csrf @method('put')
     @isset ($passo) <input type="hidden" name="passo" value="{{ $passo }}"> @else <input type="hidden" name="aba" value="blocos"> @endisset
+    @if (($idioma ?? 'pt') !== 'pt') <input type="hidden" name="idioma" value="{{ $idioma }}"> @endif
     {{-- a ordem dos campos no formulário é a ordem dos blocos --}}
     <div class="blocos-desenho">
       @foreach (['esquerda' => 'Coluna da esquerda', '' => null, 'direita' => 'Coluna da direita'] as $lado => $nome)
@@ -66,7 +67,8 @@
     </div>
     <div class="blocos-fora mb-3">
       <h3>Fora dos blocos: arraste para uma coluna</h3>
-      @foreach (['Suas páginas', 'Páginas automáticas'] as $grupo)
+      {{-- nos outros idiomas não há páginas automáticas --}}
+      @foreach (($idioma ?? 'pt') === 'pt' ? ['Suas páginas', 'Páginas automáticas'] : ['Suas páginas'] as $grupo)
         <div class="grupo-fora">
           <span class="rotulo">{{ $grupo }}</span>
           <ul class="blocos-lista" data-lado="" data-grupo="{{ $grupo === 'Páginas automáticas' ? 'automatica' : 'propria' }}">
@@ -79,7 +81,7 @@
           @endif
         </div>
       @endforeach
-      <small class="text-muted d-block mt-2">Uma página automática no bloco, como o Lattes, mostra um resumo com um link para a página inteira.</small>
+      @if (($idioma ?? 'pt') === 'pt')<small class="text-muted d-block mt-2">Uma página automática no bloco, como o Lattes, mostra um resumo com um link para a página inteira.</small>@endif
     </div>
     <button class="btn btn-primary">{{ isset($passo) ? 'Salvar e continuar' : 'Salvar blocos' }}</button>
   </form>

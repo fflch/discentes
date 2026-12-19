@@ -6,16 +6,23 @@ use App\Http\Requests\PaginaRequest;
 use App\Models\MenuItem;
 use App\Models\Pagina;
 use App\Support\Html;
+use App\Support\Idiomas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** Subpáginas do site da pessoa logada. As buscas partem sempre do site dela. */
+/**
+ * Subpáginas do site da pessoa logada, em qualquer dos idiomas dela. As buscas partem sempre do site dela.
+ * O idioma de uma página é escolhido ao criá-la (campo "idioma"; sem ele, português) e não muda depois.
+ */
 class PaginaController extends Controller
 {
     public function create(Request $request)
     {
+        $idioma = $request->query('idioma', Idiomas::PADRAO);
+        abort_unless($request->user()->site()->temIdioma($idioma), 404);
+
         return view('configuracoes.pagina', [
-            'pagina' => new Pagina(['titulo' => $request->string('titulo')->limit(150, '')->toString()]),
+            'pagina' => new Pagina(['titulo' => $request->string('titulo')->limit(150, '')->toString(), 'idioma' => $idioma]),
             'noMenu' => true,
         ]);
     }
@@ -23,9 +30,10 @@ class PaginaController extends Controller
     public function store(PaginaRequest $request)
     {
         $site = $request->user()->site();
-        DB::transaction(function () use ($request, $site) {
-            $pagina = $site->paginas()->create($this->dados($request) + ['ordem' => $site->paginas()->max('ordem') + 1]);
-            $site->alternarNoMenu(MenuItem::PAGINA, $pagina->id, $request->boolean('no_menu'));
+        $idioma = $request->idioma();
+        DB::transaction(function () use ($request, $site, $idioma) {
+            $pagina = $site->paginas($idioma)->create($this->dados($request) + ['ordem' => $site->paginas($idioma)->max('ordem') + 1]);
+            $site->alternarNoMenu(MenuItem::PAGINA, $pagina->id, $request->boolean('no_menu'), $idioma);
         });
 
         return $this->voltar('Página criada.');
@@ -33,7 +41,7 @@ class PaginaController extends Controller
 
     public function edit(Request $request, int $pagina)
     {
-        $pagina = $request->user()->site()->paginas()->findOrFail($pagina);
+        $pagina = $request->user()->site()->todasAsPaginas()->findOrFail($pagina);
 
         return view('configuracoes.pagina', ['pagina' => $pagina, 'noMenu' => $pagina->menuItem()->exists()]);
     }
@@ -42,8 +50,9 @@ class PaginaController extends Controller
     {
         $site = $request->user()->site();
         DB::transaction(function () use ($request, $site, $pagina) {
-            $site->paginas()->findOrFail($pagina)->update($this->dados($request));
-            $site->alternarNoMenu(MenuItem::PAGINA, $pagina, $request->boolean('no_menu'));
+            $pagina = $site->todasAsPaginas()->findOrFail($pagina);
+            $pagina->update($this->dados($request));
+            $site->alternarNoMenu(MenuItem::PAGINA, $pagina->id, $request->boolean('no_menu'), $pagina->idioma);
         });
 
         return $this->voltar('Página atualizada.');
@@ -52,7 +61,7 @@ class PaginaController extends Controller
     /** Edição em contexto, feita na própria página pública: só o título e o texto */
     public function updateConteudo(Request $request, int $pagina)
     {
-        $pagina = $request->user()->site()->paginas()->findOrFail($pagina);
+        $pagina = $request->user()->site()->todasAsPaginas()->findOrFail($pagina);
         $request->validate([
             'titulo' => 'required|string|max:150',
             'conteudo' => 'nullable|string|max:1000000',
@@ -65,7 +74,9 @@ class PaginaController extends Controller
 
     public function destroy(Request $request, int $pagina)
     {
-        $request->user()->site()->paginas()->findOrFail($pagina)->delete();
+        $pagina = $request->user()->site()->todasAsPaginas()->findOrFail($pagina);
+        $pagina->delete();
+        request()->merge(['idioma' => $pagina->idioma]); // volta para a lista do idioma dela
 
         return $this->voltar('Página apagada.');
     }

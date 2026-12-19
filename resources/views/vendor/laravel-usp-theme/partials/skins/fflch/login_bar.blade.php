@@ -1,4 +1,4 @@
-{{-- Cópia da barra de login do tema. Única mudança: no site de um aluno, o endereço dele à esquerda ($topo, do SiteController) --}}
+{{-- Cópia da barra de login do tema. Única mudança: no site de um aluno, o endereço dele e as bandeiras dos idiomas à esquerda ($topo, do SiteController) --}}
 @section('skin_login_bar')
 
 <div class="fflch-login-bar">
@@ -11,6 +11,16 @@
                 <small id="endereco-copiado" role="status"></small>
             </div>
         @endisset
+        @if (! empty($topo['idiomas']))
+            {{-- só com outros idiomas ligados: cada bandeira leva à página inicial daquele idioma --}}
+            <nav class="idiomas-site" aria-label="Idiomas / Languages">
+                @foreach ($topo['idiomas'] as $opcao)
+                    <a href="{{ $opcao['url'] }}" hreflang="{{ $opcao['codigo'] }}" lang="{{ $opcao['codigo'] }}" title="{{ $opcao['nome'] }}" @if ($opcao['atual']) aria-current="page" @endif>
+                        @include('partials.bandeira', ['codigo' => $opcao['codigo']])<span class="sr-only">{{ $opcao['nome'] }}</span>
+                    </a>
+                @endforeach
+            </nav>
+        @endif
     </div>
 
     <div class="fflch-login-bar-end">

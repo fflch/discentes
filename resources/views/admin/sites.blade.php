@@ -17,7 +17,7 @@
   <div class="resumo">
     <div><strong>{{ $todos->count() }}</strong><span>sites</span></div>
     <div><strong>{{ $todos->filter(fn ($s) => ! $s->sem_pagina)->count() }}</strong><span>no ar</span></div>
-    <div><strong>{{ $todos->filter(fn ($s) => $s->paginas->isNotEmpty())->count() }}</strong><span>com páginas criadas</span></div>
+    <div><strong>{{ $todos->filter(fn ($s) => $s->todasAsPaginas->isNotEmpty())->count() }}</strong><span>com páginas criadas</span></div>
     <div><strong>{{ $todos->filter(fn ($s) => $s->aluno->vinculo_perdido_em)->count() }}</strong><span>de quem perdeu o vínculo</span></div>
   </div>
 
@@ -27,6 +27,7 @@
         <a class="btn btn-sm {{ $vinculo === ($chave ?: null) ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.sites', array_filter(['vinculo' => $chave])) }}">{{ $nome }}</a>
       @endforeach
     </div>
+    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.idiomas') }}"><i class="fas fa-language"></i> Páginas em outros idiomas</a>
   </div>
   @if ($vinculo === 'sem')
     <p class="explica">Alunos que criaram site e deixaram de ter vínculo de pós-graduação ou de iniciação científica (concluíram, desligaram-se ou
@@ -64,8 +65,8 @@
             </td>
             <td data-nome="Páginas">
               <ul class="paginas">
-                @forelse ($site->paginas as $pagina)
-                  <li>{{ $pagina->titulo }}</li>
+                @forelse ($site->todasAsPaginas as $pagina)
+                  <li>@if ($pagina->idioma !== 'pt')@include('partials.bandeira', ['codigo' => $pagina->idioma]) <span class="sr-only">({{ App\Support\Idiomas::TODOS[$pagina->idioma]['pt'] ?? $pagina->idioma }})</span>@endif {{ $pagina->titulo }}</li>
                 @empty
                   <li class="text-muted small">Nenhuma página própria</li>
                 @endforelse

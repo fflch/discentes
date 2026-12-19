@@ -92,6 +92,20 @@
           <h2 class="card-header h5 mb-0">Endereços</h2>
           <div class="card-body">@include('configuracoes.link')</div>
         </div>
+        <div class="card mb-4">
+          <h2 class="card-header h5 mb-0">Idiomas</h2>
+          <div class="card-body">
+            @php $outros = array_map(fn ($c) => App\Support\Idiomas::TODOS[$c]['pt'], array_intersect($site->idiomas ?? [], array_keys(App\Support\Idiomas::TODOS))); @endphp
+            <p class="text-muted small">
+              @if ($outros)
+                Seu site está em {{ Illuminate\Support\Arr::join(['português', ...$outros], ', ', ' e ') }}.
+              @else
+                Seu site está só em português. Você pode ter a página também em inglês, espanhol, francês, alemão, italiano e outros idiomas.
+              @endif
+            </p>
+            <a class="btn btn-outline-primary" href="{{ route('configuracoes.idiomas') }}"><i class="fas fa-language"></i> Configurar minha página em outros idiomas</a>
+          </div>
+        </div>
       @endunless
     </div>
 

@@ -19,6 +19,13 @@
     #skin_login_bar .fflch-login-bar { flex-wrap: wrap; gap: .25rem .75rem; }
     #skin_login_bar .fflch-login-bar-start { flex: 1 0 100%; } /* não cabem lado a lado */
   }
+  /* bandeiras dos idiomas do site, ao lado do endereço; a do idioma aberto fica marcada */
+  #skin_login_bar .fflch-login-bar-start { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+  .idiomas-site { display: flex; gap: .35rem; }
+  .idiomas-site a { display: block; padding: 2px; border: 2px solid transparent; border-radius: .3rem; line-height: 0; opacity: .6; }
+  .idiomas-site a:hover, .idiomas-site a:focus { opacity: 1; }
+  .idiomas-site a[aria-current] { border-color: var(--fflch-blue, #062b6f); opacity: 1; }
+  .idiomas-site .bandeira { display: block; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
   /* foto da pessoa na página inicial (o Lattes tem a dele, no cabeçalho) */
   .retrato-inicial { float: right; width: 7.5rem; height: 7.5rem; margin: 0 0 1rem 1.5rem; border-radius: 50%; object-fit: cover; background: var(--fflch-blue-50, #eef2fa); }
   @media (max-width: 575px) { .retrato-inicial { width: 5.5rem; height: 5.5rem; margin-left: 1rem; } }
@@ -47,7 +54,7 @@
 
 @section('content')
 {{-- no celular os blocos ficam abaixo do texto --}}
-<div class="{{ $laterais->isNotEmpty() ? 'com-laterais '.$laterais->keys()->implode(' ') : '' }}">
+<div class="{{ $laterais->isNotEmpty() ? 'com-laterais '.$laterais->keys()->implode(' ') : '' }}" @if (in_array($idioma ?? 'pt', App\Support\Idiomas::DIREITA_PARA_ESQUERDA, true)) dir="rtl" @endif>
   <main>
     @if ($retrato ?? null)
       <img class="retrato-inicial" src="{{ route('imagens.show', $retrato, false) }}" alt="Foto de {{ $site->nome }}" width="120" height="120">
@@ -78,6 +85,9 @@
 @section('javascripts_bottom')
 @parent
 <script>
+  @if (($idioma ?? 'pt') !== 'pt')
+    document.documentElement.lang = @json($idioma); {{-- o tema escreve lang="pt-BR" --}}
+  @endif
   document.getElementById('copiar-endereco').addEventListener('click', async function () {
     const aviso = document.getElementById('endereco-copiado');
     try {

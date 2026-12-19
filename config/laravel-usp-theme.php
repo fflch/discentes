@@ -13,6 +13,7 @@ $right_menu = [
         'submenu' => [
             ['text' => 'Alunos que podem criar sites', 'url' => config('app.url').'/admin/alunos'],
             ['text' => 'Sites criados', 'url' => config('app.url').'/admin/sites'],
+            ['text' => 'Páginas em outros idiomas', 'url' => config('app.url').'/admin/paginas/idiomas'],
             ['text' => 'Sites desativados e bloqueios', 'url' => config('app.url').'/admin/moderacao'],
             ['text' => 'Uso de disco', 'url' => config('app.url').'/admin/disco'],
         ],
@@ -25,7 +26,7 @@ $right_menu = [
         'text' => '<i class="fas fa-cog"></i>',
         'title' => 'Configurar minha página',
         'url' => config('app.url').'/configuracoes',
-        'can' => 'configurar-site',
+        'can' => 'ter-pagina',
     ],
 ];
 

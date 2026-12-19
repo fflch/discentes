@@ -25,6 +25,7 @@
   .admin .barra span { display: block; height: 100%; background: var(--cor); }
   .admin .barra.cheia span { background: #dc3545; }
   .admin ul.paginas { list-style: none; margin: 0; padding: 0; }
+  .admin .bandeira { vertical-align: -2px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); } /* páginas em outros idiomas */
   .admin [hidden] { display: none !important; }
   /* no celular cada linha da tabela vira um bloco */
   @media (max-width: 767px) {

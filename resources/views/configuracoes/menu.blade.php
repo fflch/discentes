@@ -3,6 +3,7 @@
   <form method="post" action="{{ route('configuracoes.menu') }}">
     @csrf @method('put')
     @isset ($passo) <input type="hidden" name="passo" value="{{ $passo }}"> @endisset
+    @if (($idioma ?? 'pt') !== 'pt') <input type="hidden" name="idioma" value="{{ $idioma }}"> @endif
     @include('configuracoes.menu-itens')
     <button class="btn btn-primary">{{ isset($passo) ? 'Salvar e continuar' : 'Salvar' }}</button>
   </form>

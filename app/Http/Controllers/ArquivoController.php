@@ -23,7 +23,7 @@ class ArquivoController extends Controller
     public function index(Request $request)
     {
         $site = $request->user()->site();
-        $paginas = $site->paginas()->get(['id', 'titulo', 'conteudo']);
+        $paginas = $site->todasAsPaginas()->get(['id', 'titulo', 'conteudo']);
         $item = fn ($modelo, string $url, ?string $nome, string $tipo) => [
             'tipo' => $tipo,
             'url' => $url,
@@ -75,7 +75,7 @@ class ArquivoController extends Controller
         $site = $request->user()->site();
         $arquivo = $site->arquivos()->findOrFail($id);
         $url = route('arquivos.show', $arquivo, false);
-        if ($site->paginas()->where('conteudo', 'like', '%'.$url.'%')->exists()) {
+        if ($site->todasAsPaginas()->where('conteudo', 'like', '%'.$url.'%')->exists()) {
             return $this->voltar('Este arquivo está em uma página. Tire-o do texto antes de apagar.', 'warning');
         }
         Storage::delete($arquivo->caminho);

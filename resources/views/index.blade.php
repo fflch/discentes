@@ -115,7 +115,7 @@
         <li><i class="fas fa-flask" aria-hidden="true"></i> <span>Discentes de graduação da {{ $unidade }} com <strong>iniciação científica</strong> na {{ $unidade }}</span></li>
       </ul>
       @auth
-        @can('configurar-site')
+        @can('ter-pagina')
           <a class="btn btn-success" href="{{ route('assistente') }}"><i class="fas fa-cog"></i> Configurar minha página</a>
         @endcan
       @else

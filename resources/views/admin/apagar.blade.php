@@ -31,7 +31,7 @@
 
   <p>Será apagado <strong>de vez</strong>, sem como recuperar:</p>
   <ul>
-    <li>{{ $site->paginas->count() }} {{ $site->paginas->count() === 1 ? 'página' : 'páginas' }}@if ($site->paginas->isNotEmpty()) ({{ $site->paginas->pluck('titulo')->join(', ', ' e ') }})@endif, com o histórico de versões e o menu;</li>
+    <li>{{ $site->todasAsPaginas->count() }} {{ $site->todasAsPaginas->count() === 1 ? 'página' : 'páginas' }}@if ($site->todasAsPaginas->isNotEmpty()) ({{ $site->todasAsPaginas->pluck('titulo')->join(', ', ' e ') }})@endif{{ $site->todasAsPaginas->where('idioma', '!=', 'pt')->isNotEmpty() ? ', em todos os idiomas' : '' }}, com o histórico de versões e o menu;</li>
     <li>{{ $site->imagens_count }} {{ $site->imagens_count === 1 ? 'imagem' : 'imagens' }} (foto incluída) e {{ $site->arquivos_count }} {{ $site->arquivos_count === 1 ? 'arquivo' : 'arquivos' }}, {{ App\Support\Cota::formatar($usado) }} no total;</li>
     <li>@if ($site->enderecos->isNotEmpty()) o endereço {{ $site->enderecos->map(fn ($e) => '/'.$e->slug)->join(', ') }}, que fica livre para outra pessoa; @else as configurações do site; @endif</li>
   </ul>

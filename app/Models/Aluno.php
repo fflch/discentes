@@ -67,6 +67,12 @@ class Aluno extends Model
         $query->whereNotNull('vinculo_perdido_em');
     }
 
+    /** Com vínculo e sem bloqueio: pode ter e editar a página */
+    public function comVinculoAtivo(): bool
+    {
+        return ! $this->vinculo_perdido_em && ! $this->bloqueado_em;
+    }
+
     /** "Pós-graduação" ou "Iniciação científica" */
     public function categoriaNome(): string
     {

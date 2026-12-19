@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Idiomas;
 use App\Support\PaginasProntas;
 use App\Support\Slug;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +17,7 @@ class Site extends Model
 
     protected function casts(): array
     {
-        return ['sem_pagina' => 'boolean', 'blocos_prontos' => 'array', 'secoes_prontas' => 'array', 'desativado_em' => 'datetime'];
+        return ['sem_pagina' => 'boolean', 'blocos_prontos' => 'array', 'secoes_prontas' => 'array', 'desativado_em' => 'datetime', 'idiomas' => 'array', 'paginas_iniciais' => 'array'];
     }
 
     /** O site já nasce com as páginas prontas no menu (só aparecem quando há dados, como o Lattes) */
@@ -77,23 +78,50 @@ class Site extends Model
         return $this->publicado() ? $this->endereco : null;
     }
 
-    public function paginas(): HasMany
+    /** Páginas de um idioma (sem dizer qual, as em português). create() já grava o idioma. */
+    public function paginas(string $idioma = Idiomas::PADRAO): HasMany
     {
-        return $this->hasMany(Pagina::class)->orderBy('ordem')->orderBy('id');
+        return $this->hasMany(Pagina::class)->withAttributes(['idioma' => $idioma])->orderBy('ordem')->orderBy('id');
     }
 
-    /** Itens e subitens, na ordem em que aparecem */
-    public function menuItens(): HasMany
+    /** As páginas de todos os idiomas: para achar uma pelo número ou ver onde um anexo é usado */
+    public function todasAsPaginas(): HasMany
     {
-        return $this->hasMany(MenuItem::class)->orderBy('ordem')->orderBy('id');
+        return $this->hasMany(Pagina::class);
+    }
+
+    /** Itens e subitens do menu de um idioma, na ordem em que aparecem */
+    public function menuItens(string $idioma = Idiomas::PADRAO): HasMany
+    {
+        return $this->hasMany(MenuItem::class)->withAttributes(['idioma' => $idioma])->orderBy('ordem')->orderBy('id');
+    }
+
+    /** Outros idiomas ligados pela pessoa, na ordem de Idiomas::TODOS */
+    public function idiomasAtivos(): array
+    {
+        return array_values(array_intersect(array_keys(Idiomas::TODOS), $this->idiomas ?? []));
+    }
+
+    /** O português ou um idioma ligado? */
+    public function temIdioma(?string $idioma): bool
+    {
+        return $idioma === Idiomas::PADRAO || in_array($idioma, $this->idiomasAtivos(), true);
+    }
+
+    /** Página que abre em /fulano/en; null = só o nome da pessoa. Em português, ver inicial(). */
+    public function paginaInicialEm(string $idioma): ?Pagina
+    {
+        $id = $this->paginas_iniciais[$idioma] ?? null;
+
+        return $id ? $this->paginas($idioma)->find($id) : null;
     }
 
     /** Põe no fim do menu ou tira dele uma página própria (pagina_id) ou pronta */
-    public function alternarNoMenu(string $tipo, ?int $paginaId, bool $mostrar): void
+    public function alternarNoMenu(string $tipo, ?int $paginaId, bool $mostrar, string $idioma = Idiomas::PADRAO): void
     {
-        $item = $this->menuItens()->where('tipo', $tipo)->where('pagina_id', $paginaId)->first();
+        $item = $this->menuItens($idioma)->where('tipo', $tipo)->where('pagina_id', $paginaId)->first();
         if ($mostrar && ! $item) {
-            $this->menuItens()->create(['tipo' => $tipo, 'pagina_id' => $paginaId, 'ordem' => $this->menuItens()->max('ordem') + 1]);
+            $this->menuItens($idioma)->create(['tipo' => $tipo, 'pagina_id' => $paginaId, 'ordem' => $this->menuItens($idioma)->max('ordem') + 1]);
         } elseif (! $mostrar) {
             $item?->delete(); // os subitens dele viram itens
         }
